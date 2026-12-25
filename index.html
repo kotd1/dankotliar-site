@@ -53,7 +53,13 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+  // Play-mode fonts load only when Play mode is used
+  function loadRetroFonts(){if(document.getElementById('retroFonts'))return;var l=document.createElement('link');l.id='retroFonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap';document.head.appendChild(l)}
+  // apply a saved Play mode before the page first paints
+  try{if(localStorage.getItem('dk-mode')==='retro'){document.documentElement.setAttribute('data-mode','retro');loadRetroFonts()}}catch(e){}
+</script>
 <style>
 /* =========================================================
    PROFESSIONAL MODE (default)
@@ -65,8 +71,8 @@
   --sans:"Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --radius:12px; --maxw:960px;
   /* EGA palette, used in retro mode */
-  --ega-black:#000; --ega-blue:#0000AA; --ega-green:#00AA00; --ega-cyan:#00AAAA; --ega-red:#AA0000;
-  --ega-magenta:#AA00AA; --ega-brown:#AA5500; --ega-lgray:#AAAAAA; --ega-dgray:#555555;
+  --ega-blue:#0000AA; --ega-red:#AA0000;
+  --ega-magenta:#AA00AA; --ega-lgray:#AAAAAA; --ega-dgray:#555555;
   --ega-lblue:#5555FF; --ega-lgreen:#55FF55; --ega-lcyan:#55FFFF; --ega-lred:#FF5555;
   --ega-lmagenta:#FF55FF; --ega-yellow:#FFFF55; --ega-white:#FFFFFF;
 }
@@ -92,8 +98,6 @@ nav a:hover{color:var(--ink)}
 
 .hero{display:grid;grid-template-columns:132px 1fr;gap:32px;align-items:center;padding:64px 0 40px}
 .photo{width:132px;height:132px;border-radius:50%;overflow:hidden;background:var(--accent-soft);display:grid;place-items:center;font:600 34px var(--serif);letter-spacing:.02em;color:var(--accent);border:1px solid var(--line)}
-.photo img,.photo canvas{width:100%;height:100%;object-fit:cover;grid-area:1/1}
-.photo canvas{display:none;image-rendering:pixelated}
 h1{font-family:var(--serif);font-weight:600;font-size:clamp(32px,5vw,46px);line-height:1.1;margin:0 0 6px;letter-spacing:-.01em}
 .role{color:var(--muted);margin:0 0 16px;font-size:18px}
 .lede{font-size:19px;margin:0 0 18px;max-width:62ch}
@@ -104,23 +108,21 @@ h1{font-family:var(--serif);font-weight:600;font-size:clamp(32px,5vw,46px);line-
 .tags li.on{background:var(--accent);color:#fff}
 .filterbar{background:var(--accent-soft);border-radius:var(--radius);padding:8px 14px;font-size:15px}
 .filterbar button{font:inherit;color:var(--accent);background:none;border:0;text-decoration:underline;cursor:pointer;margin-left:8px}
-.links{display:flex;gap:16px;margin-top:20px;font-size:15px;flex-wrap:wrap}
-.links a{font-weight:500}
+.links{display:flex;gap:10px;margin-top:20px;font-size:15px;flex-wrap:wrap}
 
-section{padding:48px 0;border-top:1px solid var(--line)}
+section{padding:48px 0;border-top:1px solid var(--line);scroll-margin-top:40px}
 h2{font-family:var(--serif);font-weight:600;font-size:28px;margin:0 0 20px}
 h3{font-family:var(--serif);font-weight:600;font-size:18px;margin:28px 0 10px;color:var(--muted)}
 .pubs{list-style:none;margin:0;padding:0}
 .pubs li{padding:12px 0;border-bottom:1px solid var(--line)}
 .pubs li:last-child{border-bottom:0}
 .pubs .t{font-weight:600;color:var(--ink);text-decoration:none}
-.pubs a.t:hover{color:var(--accent)}
 .pubs .m{display:block;color:var(--muted);font-size:15px}
 details.more summary{cursor:pointer;color:var(--accent);font-weight:500;margin-top:16px}
-.courses{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:16px}
+.courses{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));gap:16px}
 .course{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:20px}
 .course .code{font-size:13px;color:var(--muted)}
-.course h4{font-family:var(--serif);font-size:18px;margin:4px 0 8px;line-height:1.3}
+.course h3{font-family:var(--serif);font-size:18px;font-weight:700;margin:4px 0 8px;line-height:1.3;color:inherit}
 .course .meta{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .course .meta span{font-size:12px;background:var(--chip);border-radius:6px;padding:2px 8px}
 .course p{margin:0;font-size:15px;color:var(--muted)}
@@ -128,11 +130,6 @@ details.more summary{cursor:pointer;color:var(--accent);font-weight:500;margin-t
 .updates li{display:grid;grid-template-columns:110px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
 .updates time{color:var(--muted);font-size:14px;padding-top:2px}
 .updates li.feature{background:var(--accent-soft);border-radius:var(--radius);padding:14px 16px;border:0;margin-bottom:8px}
-.contact{display:grid;grid-template-columns:1fr 1fr;gap:24px}
-.contact dl{margin:0}
-.contact dt{font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
-.contact dd{margin:0 0 14px}
-.btn{display:inline-block;background:var(--accent);color:#fff;text-decoration:none;padding:10px 18px;border-radius:999px;font-weight:600;font-size:15px}
 footer{padding:32px 0 48px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 #game{display:none}
 
@@ -163,8 +160,6 @@ html[data-mode="retro"] .switch .track{display:none}
 
 /* hero */
 html[data-mode="retro"] .photo{border-radius:0;border:4px solid var(--ega-white);box-shadow:8px 8px 0 var(--ega-lmagenta);background:var(--ega-blue);color:var(--ega-yellow)}
-html[data-mode="retro"] .photo img{display:none}
-html[data-mode="retro"] .photo canvas{display:block;filter:contrast(1.25) saturate(1.4)}
 html[data-mode="retro"] h1{font-size:clamp(24px,4vw,36px);line-height:1.15;color:var(--ega-yellow);text-shadow:3px 3px 0 var(--ega-red)}
 html[data-mode="retro"] .role{color:var(--ega-lcyan)}
 html[data-mode="retro"] .lede{color:var(--ega-white)}
@@ -187,7 +182,7 @@ html[data-mode="retro"] .links a:hover{background:var(--ega-yellow);color:#000}
 @keyframes blink{50%{opacity:0}}
 
 /* sections become bright windows, each with its own title-bar color */
-html[data-mode="retro"] section{padding:0;margin:0 0 36px;background:var(--ega-white);color:#000;border:3px solid #000;box-shadow:8px 8px 0 #000}
+html[data-mode="retro"] section{padding:0;margin:0 0 36px;scroll-margin-top:64px;background:var(--ega-white);color:#000;border:3px solid #000;box-shadow:8px 8px 0 #000}
 html[data-mode="retro"] section > *:not(h2){margin-left:20px;margin-right:20px}
 html[data-mode="retro"] section > :last-child{margin-bottom:20px}
 html[data-mode="retro"] h2{--bar:var(--ega-lcyan);background:var(--bar);color:#000;font:24px var(--sans);margin:0 0 16px;padding:2px 10px;display:flex;justify-content:space-between;gap:12px;border-bottom:3px solid #000}
@@ -202,20 +197,16 @@ html[data-mode="retro"] #contact h2{--bar:var(--ega-lcyan)}
 html[data-mode="retro"] h3{font:16px var(--serif);color:var(--ega-magenta)}
 html[data-mode="retro"] .pubs li{border-bottom:1px dashed var(--ega-lgray)}
 html[data-mode="retro"] .pubs .t{color:var(--ega-blue)}
-html[data-mode="retro"] .pubs a.t:hover{color:var(--ega-white)}
 html[data-mode="retro"] .pubs .m{color:var(--ega-dgray);font-size:20px}
 html[data-mode="retro"] details.more summary{color:var(--ega-red)}
 html[data-mode="retro"] .course{background:var(--ega-blue);color:var(--ega-white);border:3px solid #000;box-shadow:5px 5px 0 var(--ega-lcyan)}
 html[data-mode="retro"] .course .code{color:var(--ega-lcyan);font-size:18px}
-html[data-mode="retro"] .course h4{font:15px/1.4 var(--serif);color:var(--ega-yellow)}
+html[data-mode="retro"] .course h3{font:15px/1.4 var(--serif);color:var(--ega-yellow)}
 html[data-mode="retro"] .course .meta span{border-radius:0;background:var(--ega-lgreen);color:#000;font-size:18px}
 html[data-mode="retro"] .course p{color:var(--ega-white);font-size:20px}
 html[data-mode="retro"] .updates li{border-bottom:1px dashed var(--ega-lgray)}
 html[data-mode="retro"] .updates time{color:var(--ega-magenta);font-size:20px}
 html[data-mode="retro"] .updates li.feature{background:var(--ega-yellow);border:2px solid #000}
-html[data-mode="retro"] .contact dt{color:var(--ega-magenta);font-size:18px}
-html[data-mode="retro"] .btn{border-radius:0;background:var(--ega-lgreen);color:#000;border:2px solid #000;box-shadow:4px 4px 0 #000;font:22px var(--sans);padding:4px 16px}
-html[data-mode="retro"] .btn:hover{background:var(--ega-yellow);color:#000}
 html[data-mode="retro"] footer{border:0;color:var(--ega-white);font-size:20px}
 
 /* ---------- the mini adventure ---------- */
@@ -234,8 +225,7 @@ html[data-mode="retro"] .msg a:hover{background:var(--ega-yellow);color:#000}
 .inv{display:flex;flex-direction:column;gap:4px;border-left:2px solid var(--ega-lblue);padding-left:12px}
 .inv .label{color:var(--ega-lgray);font-size:18px}
 .restart{background:var(--ega-white);color:var(--ega-dgray);border-color:var(--ega-lgray);font-size:18px;margin-top:10px}
-.hint{font-size:20px;color:var(--ega-dgray)}
-.gamebtns{display:flex;gap:10px;flex-wrap:wrap}
+.gamebtns{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 0}
 #music[aria-pressed="true"]{background:var(--ega-lgreen);color:#000;border-color:#000}
 
 
@@ -257,13 +247,11 @@ html[data-mode="retro"] .abs{background:var(--ega-blue);color:var(--ega-white);b
 html[data-mode="retro"] .abs p{color:var(--ega-white)}
 html[data-mode="retro"] .abs a{color:var(--ega-yellow)}
 html[data-mode="retro"] .abs a:hover{background:var(--ega-yellow);color:#000}
-.courses{grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr))}
-.contact dd,.pubs .m{overflow-wrap:anywhere}
+.pubs .m{overflow-wrap:anywhere}
 html,body{overflow-x:clip}
 
 
 /* link pills + contact cards */
-.links{gap:10px}
 .pill{display:inline-flex;align-items:center;gap:8px;padding:7px 14px;border:1px solid var(--line);border-radius:999px;background:var(--surface);color:var(--ink);text-decoration:none;font-size:15px;font-weight:500;transition:background .15s,border-color .15s,color .15s}
 .pill svg,.ccard svg{width:17px;height:17px;flex-shrink:0}
 .pill:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-soft)}
@@ -294,27 +282,21 @@ html[data-mode="retro"] a.ccard:hover{background:var(--ega-magenta);color:var(--
 
 
 /* header music button (game mode) */
-html[data-mode="retro"] .hdrmusic{display:inline-block;margin-left:auto;font:20px var(--sans);background:var(--ega-lgreen);color:#000;border:2px solid #000;box-shadow:3px 3px 0 #000;padding:2px 10px;cursor:pointer;flex-shrink:0;white-space:nowrap}
+html[data-mode="retro"] .hdrmusic{display:inline-block;margin-left:0;font:20px var(--sans);background:var(--ega-lgreen);color:#000;border:2px solid #000;box-shadow:3px 3px 0 #000;padding:2px 10px;cursor:pointer;flex-shrink:0;white-space:nowrap}
 html[data-mode="retro"] .hdrmusic[aria-pressed="false"]{background:var(--ega-white)}
 html[data-mode="retro"] nav{margin-left:auto}
-html[data-mode="retro"] .hdrmusic{margin-left:0}
 @media (max-width:720px){html[data-mode="retro"] .hdrmusic{margin-left:auto}html[data-mode="retro"] .switch{margin-left:0}}
 
 
-/* portrait: soft photo normally, pixel version in game mode */
-.photo .ph-retro{display:none}
+/* portrait: monogram */
 .photo .mono{grid-area:1/1}
-html[data-mode="retro"] .photo img.ph-pro{display:none}
-html[data-mode="retro"] .photo img.ph-retro{display:block;image-rendering:pixelated}
 
 
 /* quest text */
-.quest{font-size:20px;color:#000;margin-bottom:10px}
+.quest{font-size:20px;color:#000;margin:0 0 10px;line-height:1.25}
 .quest p{margin:0 0 4px}
 .quest b{color:var(--ega-magenta)}
 .quest .how{color:var(--ega-dgray)}
-.gamebtns{margin:10px 0 0}
-.quest{margin:0 0 10px;line-height:1.25}
 @media (max-width:720px){
   html[data-mode="retro"] .prompt{display:none}
   html[data-mode="retro"] .hero{padding:24px 0 20px;gap:14px}
@@ -331,7 +313,8 @@ html[data-mode="retro"] .photo img.ph-retro{display:block;image-rendering:pixela
   .switch{margin-left:auto}
   .hero{grid-template-columns:1fr;gap:20px;padding:40px 0 28px}
   .photo{width:96px;height:96px;font-size:26px}
-  .contact{grid-template-columns:1fr}
+  section{scroll-margin-top:68px}
+  html[data-mode="retro"] section{scroll-margin-top:112px}
   .updates li{grid-template-columns:1fr;gap:2px}
   .ui{grid-template-columns:1fr}
   .inv{border-left:0;padding-left:0}
@@ -348,7 +331,7 @@ html[data-mode="retro"] .photo img.ph-retro{display:block;image-rendering:pixela
       <a href="#about">Bio</a><a href="#writing">Writing</a><a href="#teaching">Teaching</a><a href="#updates">Updates</a><a href="#contact">Contact</a>
     </nav>
     <button class="retro hdrmusic" id="hdrMusic" type="button" aria-pressed="false" title="Music on/off">♪ Off</button>
-    <button class="switch" id="modeSwitch" aria-pressed="false" title="Switch display mode">
+    <button class="switch" id="modeSwitch" title="Switch display mode">
       <span class="track"><span class="knob"></span></span>
       <span class="pro">Play mode</span><span class="retro">Exit game</span>
     </button>
@@ -358,16 +341,16 @@ html[data-mode="retro"] .photo img.ph-retro{display:block;image-rendering:pixela
 <main class="wrap" id="top">
 
   <div class="hero">
-    <div class="photo" id="photo"><span class="mono" aria-hidden="true">DMK</span><img class="ph-pro" src="photo.jpg" alt="Portrait of Dan M. Kotliar" onerror="this.remove()"><img class="ph-retro" src="photo-retro.png" alt="Pixel-art portrait of Dan M. Kotliar" onerror="this.remove()"></div>
+    <div class="photo" id="photo"><span class="mono" aria-hidden="true">DMK</span></div>
     <div>
       <h1>Dan M. Kotliar</h1>
       <p class="role">Senior Lecturer in Sociology · University of Haifa</p>
       <p class="lede">I study the ties between data-driven technologies and contemporary society: how algorithms shape, and are shaped by, culture, politics and everyday life.</p>
       <ul class="tags" aria-label="Research areas: click to see related papers">
-        <li><button data-topic="culture">Algorithms &amp; culture</button></li><li><button data-topic="ethics">AI ethics</button></li><li><button data-topic="hype">AI hype</button></li><li><button data-topic="surveillance">Surveillance</button></li><li><button data-topic="infra">Data infrastructures</button></li><li><button data-topic="science">AI-driven science</button></li>
+        <li><button aria-pressed="false" data-topic="culture">Algorithms &amp; culture</button></li><li><button aria-pressed="false" data-topic="ethics">AI ethics</button></li><li><button aria-pressed="false" data-topic="hype">AI hype</button></li><li><button aria-pressed="false" data-topic="surveillance">Surveillance</button></li><li><button aria-pressed="false" data-topic="infra">Data infrastructures</button></li><li><button aria-pressed="false" data-topic="science">AI-driven science</button></li>
       </ul>
       <div class="links">
-        <a class="pill" href="mailto:dkotliar@soc.haifa.ac.il" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Email</span></a>
+        <a class="pill" href="mailto:dkotliar@soc.haifa.ac.il"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Email</span></a>
         <a class="pill" href="#writing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M9 12h8M9 16h8" stroke="currentColor" stroke-width="2"/></svg><span>Publications</span></a>
         <a class="pill" href="https://orcid.org/0000-0001-7028-1678" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="11" r="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 16c.8-1.6 1.8-2.2 3-2.2s2.2.6 3 2.2M14 10h4M14 14h4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>ORCID</span></a>
         <a class="pill" id="cvLink" href="cv.pdf" target="_blank" rel="noopener" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M7 10l5 5 5-5M4 20h16" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>CV</span></a>
@@ -381,10 +364,7 @@ html[data-mode="retro"] .photo img.ph-retro{display:block;image-rendering:pixela
     <h2><span class="retro">ADVENTURE.EXE · Room 7014</span><span id="scoreTop">Score: 0 of 30</span></h2>
     <p class="quest"><b>Reviewer 2 demands revisions.</b> Get your paper accepted.</p>
     <div class="stage" id="stage">
-      <div class="left" style="display:contents">
-      <canvas id="scene" width="320" height="144" aria-label="A pixel-art version of Dan's office: a tall green-framed window over wooded hills, an L-shaped wooden desk with a computer, a desk phone and a framed photo, wall shelves with a cascading pothos, a drawer unit, a trash bin and a pin board with postcards."></canvas>
-      </div>
-      <div class="side" style="display:contents">
+      <canvas id="scene" width="320" height="144" role="img" aria-label="A pixel-art version of Dan's office: a tall green-framed window over wooded hills, an L-shaped wooden desk with a computer, a desk phone and a framed photo, wall shelves with a cascading pothos, a drawer unit, a trash bin and a pin board with postcards."></canvas>
       <div class="sentence" id="sentence">Look at</div>
       <div class="msg" id="msg" aria-live="polite">Pick a verb, then click something in the office.</div>
       <div class="ui">
@@ -397,7 +377,6 @@ html[data-mode="retro"] .photo img.ph-retro{display:block;image-rendering:pixela
           <button data-v="walk">Walk to</button>
         </div>
         <div class="inv" id="inv"><span class="label">Inventory</span><span class="label" id="empty">(empty)</span></div>
-      </div>
       </div>
     </div>
     <div class="gamebtns"><button class="restart" id="music" aria-pressed="false">♪ Music: off</button><button class="restart" id="restart">Restart game</button></div>
@@ -443,17 +422,17 @@ html[data-mode="retro"] .photo img.ph-retro{display:block;image-rendering:pixela
     <h2><span class="pro">Teaching</span><span class="retro">TEACHING.DAT</span></h2>
     <p>Questions about course topics, attendance or anything else? <a href="mailto:dkotliar@soc.haifa.ac.il">Write to me</a>.</p>
     <div class="courses">
-      <article class="course"><div class="code">204.3517 · BA seminar</div><h4>Technology and Emotion</h4><div class="meta"><span>Full year</span><span>2026–7</span></div>
+      <article class="course"><div class="code">204.3517 · BA seminar</div><h3>Technology and Emotion</h3><div class="meta"><span>Full year</span><span>2026–7</span></div>
         <p>How dating apps turned love into a product, what happens when chatbots become companions, and how platforms profit from rage, loneliness and grief. Students develop independent qualitative projects.</p></article>
-      <article class="course"><div class="code">204.3199 · BA</div><h4>The Sociology of Algorithms</h4><div class="meta"><span>Winter</span><span>2025</span></div>
+      <article class="course"><div class="code">204.3199 · BA</div><h3>The Sociology of Algorithms</h3><div class="meta"><span>Winter</span><span>2025</span></div>
         <p>How algorithms shape identity, communication, choice and taste; whether they reinforce inequalities; and why they are, above all, cultural artifacts.</p></article>
-      <article class="course"><div class="code">204.1019 · BA</div><h4>Qualitative Research Methods</h4><div class="meta"><span>Spring</span><span>2025–</span></div>
+      <article class="course"><div class="code">204.1019 · BA</div><h3>Qualitative Research Methods</h3><div class="meta"><span>Spring</span><span>2025–</span></div>
         <p>Hands-on observation and in-depth interviewing: forming questions, designing a study, analyzing data, research ethics and academic writing.</p></article>
-      <article class="course"><div class="code">204.4323 · MA</div><h4>AI and Organizational Development: A Critical Sociological View</h4><div class="meta"><span>Spring</span><span>2025–</span></div>
+      <article class="course"><div class="code">204.4323 · MA</div><h3>AI and Organizational Development: A Critical Sociological View</h3><div class="meta"><span>Spring</span><span>2025–</span></div>
         <p>How algorithmic systems redefine power, responsibility, efficiency and fairness in organizations, and reshape the role of consultants and change leaders.</p></article>
-      <article class="course"><div class="code">BA</div><h4>Introduction to STS</h4><div class="meta"><span>Spring</span><span>2024</span></div>
+      <article class="course"><div class="code">BA</div><h3>Introduction to STS</h3><div class="meta"><span>Spring</span><span>2024</span></div>
         <p>How facts are produced and "objectivity" constructed, how technologies embody values, applied to climate change, autonomous vehicles, genetics and more.</p></article>
-      <article class="course"><div class="code">BA</div><h4>The Politics of Knowledge</h4><div class="meta"><span>Spring</span><span>2024–2025</span></div>
+      <article class="course"><div class="code">BA</div><h3>The Politics of Knowledge</h3><div class="meta"><span>Spring</span><span>2024–2025</span></div>
         <p>How statistics, categories and expertise shape identities, authority and inequality, and what it means to live in a "post-truth" era.</p></article>
     </div>
   </section>
@@ -478,7 +457,7 @@ html[data-mode="retro"] .photo img.ph-retro{display:block;image-rendering:pixela
     <h2><span class="pro">Contact</span><span class="retro">CONTACT.EXE</span></h2>
     <p>I'm always happy to be in touch.</p>
     <div class="ccards">
-      <a class="ccard" href="mailto:dkotliar@soc.haifa.ac.il" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="cl">Email</span><span class="cv">Send me an email →</span></a>
+      <a class="ccard" href="mailto:dkotliar@soc.haifa.ac.il"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z" fill="none" stroke="currentColor" stroke-width="2"/><path d="M3 6l9 7 9-7" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="cl">Email</span><span class="cv">Send me an email →</span></a>
       <a class="ccard" href="https://orcid.org/0000-0001-7028-1678" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="11" r="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 16c.8-1.6 1.8-2.2 3-2.2s2.2.6 3 2.2M14 10h4M14 14h4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="cl">ORCID</span><span class="cv">View my ORCID profile →</span></a>
       <div class="ccard"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2"/></svg><span class="cl">Office hours</span><span class="cv">Tuesdays &amp; Wednesdays, 10:00–12:00</span><span class="cs">By appointment, please email in advance. Rabin Building, room 7014 · +972-4-824-9396</span></div>
     </div>
@@ -496,19 +475,14 @@ html[data-mode="retro"] .photo img.ph-retro{display:block;image-rendering:pixela
 /* ---------- mode switch ---------- */
 (function(){
   var root=document.documentElement, btn=document.getElementById('modeSwitch');
-  function set(m){root.setAttribute('data-mode',m);btn.setAttribute('aria-pressed',m==='retro');try{localStorage.setItem('dk-mode',m)}catch(e){}}
+  function set(m){if(m==='retro')loadRetroFonts();root.setAttribute('data-mode',m);try{localStorage.setItem('dk-mode',m)}catch(e){}}
   try{var s=localStorage.getItem('dk-mode');if(s==='retro'||s==='pro')set(s)}catch(e){}
   btn.addEventListener('click',function(){set(root.getAttribute('data-mode')==='retro'?'pro':'retro')});
+  // start fetching the Play-mode fonts as soon as a visitor reaches for the switch
+  btn.addEventListener('pointerenter',loadRetroFonts);btn.addEventListener('focus',loadRetroFonts);
   // Konami code easter egg
   var seq=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'],i=0;
   addEventListener('keydown',function(e){i=(e.key===seq[i])?i+1:(e.key===seq[0]?1:0);if(i===seq.length){i=0;btn.click()}});
-
-  // pixelated portrait for retro mode
-  var img=document.getElementById('photoImg');
-  function pix(){if(!img||!img.naturalWidth)return;var c=document.createElement('canvas');c.width=c.height=40;
-    var w=img.naturalWidth,h=img.naturalHeight,s=Math.min(w,h);
-    c.getContext('2d').drawImage(img,(w-s)/2,(h-s)/2,s,s,0,0,40,40);img.parentNode.appendChild(c)}
-  if(img){if(img.complete)pix();else img.addEventListener('load',pix)}
 })();
 
 /* ---------- ADVENTURE.EXE: a tiny point-and-click game set in Room 7014 ---------- */
@@ -811,7 +785,10 @@ html[data-mode="retro"] .photo img.ph-retro{display:block;image-rendering:pixela
 
   ctx.imageSmoothingEnabled=false;
   reset();
-  setInterval(function(){if(document.documentElement.getAttribute('data-mode')==='retro')draw()},1000/30);
+  // animate only while the scene is on screen
+  var onScreen=true;
+  if('IntersectionObserver' in window)new IntersectionObserver(function(es){onScreen=es[0].isIntersecting}).observe(cv);
+  setInterval(function(){if(onScreen&&document.documentElement.getAttribute('data-mode')==='retro')draw()},1000/30);
   draw();
 })();
 
@@ -895,17 +872,6 @@ html[data-mode="retro"] .photo img.ph-retro{display:block;image-rendering:pixela
     else if(wasPlaying&&wantMusic()){start();wasPlaying=false}
   });
   ui();
-})();
-
-/* ---------- email links: open in a new tab ---------- */
-(function(){
-  [].forEach.call(document.querySelectorAll('a[href^="mailto:"]'),function(a){
-    a.addEventListener('click',function(e){
-      e.preventDefault();
-      var w=window.open(a.href,'_blank');
-      if(!w)location.href=a.href; // if the browser blocks new tabs, fall back to the normal behavior
-    });
-  });
 })();
 
 /* ---------- show the CV button only if cv.pdf has been uploaded ---------- */
