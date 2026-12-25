@@ -516,7 +516,18 @@ html[data-mode="retro"] nav{margin-left:auto}
     say('Pick a verb, then click something in the office.');
     setVerb('look'); renderInv(); updScore();
   }
-  function say(t,html){html?msgEl.innerHTML=t:msgEl.textContent=t}
+  // every reply follows a move, so that is when progress is saved
+  function say(t,html){html?msgEl.innerHTML=t:msgEl.textContent=t;save()}
+  var KEEP=['on','mug','drank','book','won','score','awarded','talk','moves'];
+  function save(){var o={};KEEP.forEach(function(k){o[k]=S[k]});try{localStorage.setItem('dk-game',JSON.stringify(o))}catch(e){}}
+  function restore(raw){
+    var o;try{o=JSON.parse(raw)}catch(e){}
+    if(!o||!o.moves)return;
+    KEEP.forEach(function(k){if(o[k]!==undefined)S[k]=o[k]});
+    renderInv();updScore();
+    if(S.won)say('Welcome back. Your paper is still accepted. '+ending(),true);
+    else say('Welcome back. You pick up where you left off.');
+  }
   function award(k,n){if(!S.awarded[k]){S.awarded[k]=1;S.score+=n;S.fails=0;updScore()}}
   // the figurine always knows the next step
   function hint(){
@@ -844,7 +855,9 @@ html[data-mode="retro"] nav{margin-left:auto}
   document.getElementById('restart').onclick=reset;
 
   ctx.imageSmoothingEnabled=false;
+  var saved=null;try{saved=localStorage.getItem('dk-game')}catch(e){}
   reset();
+  restore(saved);
   // animate only while the scene is on screen
   var onScreen=true;
   if('IntersectionObserver' in window)new IntersectionObserver(function(es){onScreen=es[0].isIntersecting;
