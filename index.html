@@ -514,13 +514,10 @@ html[data-mode="retro"] nav{margin-left:auto}
 /* ---------- ADVENTURE.EXE: a tiny point-and-click game set in Room 7014 ---------- */
 (function(){
   var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
-  // the season and time of day, by the clock in Haifa; ?season=holiday|newyear|winter|spring|summer|autumn and ?time=day|night preview them
+  // the season and time of day, by the visitor's own clock; ?season=holiday|newyear|winter|spring|summer|autumn and ?time=day|night preview them
   var SEASON,NIGHT,NEWYEAR;
   (function(){
-    var p={};
-    try{new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',hourCycle:'h23'})
-      .formatToParts(new Date()).forEach(function(x){p[x.type]=+x.value})}
-    catch(e){var n=new Date();p={year:n.getFullYear(),month:n.getMonth()+1,day:n.getDate(),hour:n.getHours()}}
+    var n=new Date(),p={year:n.getFullYear(),month:n.getMonth()+1,day:n.getDate(),hour:n.getHours()};
     var m=p.month,d=p.day,h=p.hour,md=m*100+d;
     // the Holiday of Holidays until the evening of 30 December, then New Year until 7 January, then the calendar seasons
     SEASON=m===12&&(d<30||d===30&&h<18)?'holiday':m===12||md<=107?'newyear':md<=320?'winter':md<=620?'spring':md<=922?'summer':md<=1130?'autumn':'winter';
