@@ -511,13 +511,34 @@ html[data-mode="retro"] nav{margin-left:auto}
     'Just a dial tone. Even that feels monitored.'];
 
   function reset(){
-    S={verb:'look',item:null,on:false,mug:'desk',drank:false,book:false,won:false,score:0,awarded:{},talk:0,
+    S={verb:'look',item:null,on:false,mug:'desk',drank:false,book:false,won:false,score:0,awarded:{},talk:0,fails:0,moves:0,
        dan:{x:160,tx:160,face:1,step:0},pending:null};
     say('Pick a verb, then click something in the office.');
     setVerb('look'); renderInv(); updScore();
   }
-  function say(t,html){html?msgEl.innerHTML=t:msgEl.textContent=t}
-  function award(k,n){if(!S.awarded[k]){S.awarded[k]=1;S.score+=n;updScore()}}
+  // every reply follows a move, so that is when progress is saved
+  function say(t,html){html?msgEl.innerHTML=t:msgEl.textContent=t;save()}
+  var KEEP=['on','mug','drank','book','won','score','awarded','talk','moves'];
+  function save(){var o={};KEEP.forEach(function(k){o[k]=S[k]});try{localStorage.setItem('dk-game',JSON.stringify(o))}catch(e){}}
+  function restore(raw){
+    var o;try{o=JSON.parse(raw)}catch(e){}
+    if(!o||!o.moves)return;
+    KEEP.forEach(function(k){if(o[k]!==undefined)S[k]=o[k]});
+    renderInv();updScore();
+    if(S.won)say('Welcome back. Your paper is still accepted. '+ending(),true);
+    else say('Welcome back. You pick up where you left off.');
+  }
+  function award(k,n){if(!S.awarded[k]){S.awarded[k]=1;S.score+=n;S.fails=0;updScore()}}
+  // the figurine always knows the next step
+  function hint(){
+    if(S.won)return 'The figurine looks quietly pleased. Algorithms love a happy ending.';
+    var h=!S.on?'Start with the computer. It has been asleep since the last deadline.'
+      :!S.drank?(S.mug==='inv'?'Carrying coffee is not the same as drinking it. Use it from your inventory.':'You can\'t face Reviewer 2 on an empty brain. There\'s coffee on the desk.')
+      :!S.book?'Reviewer 2 wants more theory. The shelf has plenty.'
+      :'You have the theory. Now use the book with the computer.';
+    return 'The figurine whispers: "'+h+'"';
+  }
+  var NUDGE=' Stuck? The figurine on the shelf seems to know things.';
   function updScore(){var t='Score: '+S.score+' of 30';document.getElementById('scoreTop').textContent=t;document.getElementById('scoreFoot').textContent=t}
 
   /* ---------- static background (drawn once) ---------- */
@@ -645,12 +666,20 @@ html[data-mode="retro"] nav{margin-left:auto}
     // coffee mug
     if(S.mug==='desk'){rect(122,74,7,6,'#FFFFFF');rect(129,75,2,3,'#FFFFFF');rect(123,75,5,1,'#552A00');
       if(!S.drank&&(t>>3)%2){rect(124,70,1,2,'#B0B0B0');rect(127,68,1,3,'#B0B0B0')}}
+    // the target just tapped, and a brief flash of what can be clicked when the game first comes into view
+    if(hl&&t<hl.until)frame(hl.s,1);
+    if(t<flashUntil&&(t>>3)%2)spots.forEach(function(s){if(s.w<=60&&(!s.show||s.show()))frame(s,0)});
     // Dan
     var d=S.dan, moving=Math.abs(d.tx-d.x)>1;
     if(moving){d.face=d.tx>d.x?1:-1;d.x+=d.face*2;d.step++}
     else if(S.pending){var p=S.pending;S.pending=null;p()}
     drawDan(d.x|0,139,moving?((d.step>>3)%2?1:-1):0,d.face);
   }
+  // a yellow outline, or just its corners
+  function frame(s,full){var x=s.x,y=s.y,w=s.w,h=s.h,c='#FFFF55',n=full?Math.max(w,h):3;
+    rect(x,y,Math.min(n,w),1,c);rect(x,y,1,Math.min(n,h),c);rect(x+w-Math.min(n,w),y+h-1,Math.min(n,w),1,c);rect(x+w-1,y+h-Math.min(n,h),1,Math.min(n,h),c);
+    if(!full){rect(x+w-3,y,3,1,c);rect(x+w-1,y,1,3,c);rect(x,y+h-1,3,1,c);rect(x,y+h-3,1,3,c)}}
+  var hl=null,flashUntil=0,flashed=false;
   var DAN=[
     "....HHHHHH....","...HHHHHHHH...","..HHhHHHHHHH..","..HSSSSSSSSH..","..HSkkSSkkSH..",
     "..sSWESSWESs..","...SSSsSSSS...","...SSSssSSS...","...SSSSSSSS...","....SmmmmS....",".....sSSs.....","...BBWWWBB....","..BBBBWBBBB...",".BBBBBBBBBBB..",".BBBBBBBBBBB..",
@@ -692,7 +721,14 @@ html[data-mode="retro"] nav{margin-left:auto}
     {id:'chair',name:'office chair',x:112,y:80,w:38,h:40},
     {id:'desk',name:'desk',x:24,y:79,w:240,h:8}
   ];
-  function hit(x,y){for(var i=0;i<spots.length;i++){var s=spots[i];if((!s.show||s.show())&&x>=s.x&&x<s.x+s.w&&y>=s.y&&y<s.y+s.h)return s}return null}
+  // the spot under (x,y); with pad, also the nearest spot within pad pixels, since fingers are less precise than a mouse
+  function hit(x,y,pad){
+    var best=null,bd=Infinity;
+    for(var i=0;i<spots.length;i++){var s=spots[i];if(s.show&&!s.show())continue;
+      var dx=Math.max(s.x-x,0,x-(s.x+s.w)),dy=Math.max(s.y-y,0,y-(s.y+s.h)),d=Math.sqrt(dx*dx+dy*dy);
+      if(d<bd){bd=d;best=s}}
+    return bd<=(pad||0)?best:null;
+  }
 
   /* ---------- interaction ---------- */
   function setVerb(v){S.verb=v;S.item=null;[].forEach.call(verbsEl.querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',b.dataset.v===v)});renderInv();sentence()}
@@ -706,6 +742,7 @@ html[data-mode="retro"] nav{margin-left:auto}
       b.setAttribute('aria-pressed',S.item===k);b.onclick=function(){useItem(k)};invEl.appendChild(b)});
   }
   function useItem(k){
+    S.moves++;
     if(S.verb==='look'){say(k==='mug'?(S.drank?'An empty mug. It held up its end of the deal.':'Lukewarm coffee. Still technically coffee.'):'A dog-eared volume of social theory, heavily underlined.');return}
     if(S.verb==='use'){
       if(k==='mug'&&!S.drank){S.drank=true;award('drink',5);say('You drink the coffee. Your brain reaches academic operating temperature.');renderInv();return}
@@ -714,22 +751,38 @@ html[data-mode="retro"] nav{margin-left:auto}
     if(S.verb==='talk'){say('Talking to your stuff. The deadline is getting to you.');return}
     say('Nothing happens.');
   }
+  // the end screen: moves, the reward, and a way to pass the game on
+  function ending(){
+    return 'You finished the game in '+S.moves+' moves. Your reward: <a href="#writing">the real publication list</a>.'+
+      '<span class="gamebtns"><button class="restart" type="button" data-end="share">Share the game</button><button class="restart" type="button" data-end="again">Play again</button></span>';
+  }
+  msgEl.addEventListener('click',function(e){
+    var b=e.target.closest('[data-end]');if(!b)return;
+    if(b.dataset.end==='again'){reset();return}
+    var url='https://www.dankotliar.com/#play',text='I got my paper past Reviewer 2 in '+S.moves+' moves. Can you do better?';
+    track('game_share');
+    if(navigator.share)navigator.share({title:'ADVENTURE.EXE',text:text,url:url}).catch(function(){});
+    else if(navigator.clipboard)navigator.clipboard.writeText(text+' '+url).then(function(){b.textContent='Link copied!'},function(){b.textContent=url});
+    else b.textContent=url;
+  });
+  // after a few dead ends in a row, point to the figurine
+  function nudge(){return ++S.fails%3?'':NUDGE}
   function act(spot){
-    var id=spot.id, v=S.verb;
+    var id=spot.id, v=S.verb;S.moves++;
     if(S.item){var it=S.item;S.item=null;renderInv();sentence();
       if(it==='book'&&id==='computer'){
         if(!S.on)return say('The computer is asleep. Wake it up first.');
         if(!S.drank)return say('You stare at the theory. The theory stares back. You need coffee first.');
         if(S.won)return say('It\'s already accepted. Don\'t tempt fate.');
-        S.won=true;award('win',10);track('game_win');
-        return say('You weave in the theory, cite generously and hit Submit… <b>ACCEPTED!</b> You finished the game. Your reward: <a href="#writing">the real publication list</a>.',true);
+        S.won=true;award('win',10);track('game_win',{moves:S.moves});
+        return say('You weave in the theory, cite generously and hit Submit… <b>ACCEPTED!</b> '+ending(),true);
       }
       if(it==='mug'&&id==='computer')return say('Never mix coffee and hardware.');
       if(it==='mug'&&(id==='pothos'||id==='plants'))return say('The plants politely decline. Coffee is for reviewers.');
       if(it==='book'&&id==='books'){S.book=false;renderInv();return say('You put the book back. Then you remember you need it.')}
       if(it==='book'&&id==='bin')return say('Theory is never trash. Usually.');
       if(it==='mug'&&id==='desk'){S.mug='desk';renderInv();return say('You put the mug back on the desk.')}
-      return say('That doesn\'t work.');
+      return say('That doesn\'t work.'+nudge());
     }
     var R={
       look:{
@@ -775,21 +828,26 @@ html[data-mode="retro"] nav{margin-left:auto}
         phone:function(){var l=phoneLines[S.talk%phoneLines.length];S.talk++;return l},
         pothos:'The pothos listens politely. So do the billions of microbes in its soil.',
         plants:'The rosemary smells encouraging.',
-        figurine:'It says nothing, but it\'s clearly on your side.',
+        figurine:function(){S.fails=0;return hint()},
         computer:'You plead with Reviewer 2. Reviewer 2 is unmoved.',_:'It doesn\'t answer.'},
       walk:{_:''}
     };
     var r=R[v][id]!==undefined?R[v][id]:R[v]._;
     if(typeof r==='function')r=r();
+    else if(r&&r===R[v]._)r+=nudge();
     if(r)say(r,/</.test(r));
   }
   function toScene(e){var b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*320/b.width,y:(e.clientY-b.top)*144/b.height}}
   cv.addEventListener('mousemove',function(e){var p=toScene(e),s=hit(p.x,p.y);sentence(s?s.name:'')});
   cv.addEventListener('mouseleave',function(){sentence()});
-  var started=false;
+  var started=false,lastPtr='mouse';
+  cv.addEventListener('pointerdown',function(e){lastPtr=e.pointerType||'mouse'});
   cv.addEventListener('click',function(e){
     if(!started){started=true;track('game_start');}
-    var p=toScene(e),s=hit(p.x,p.y);
+    var p=toScene(e),s=hit(p.x,p.y,lastPtr==='mouse'?0:12);
+    // there is no hover on a touch screen, so name the target here
+    sentence(s?s.name:'');
+    if(s&&lastPtr!=='mouse')hl={s:s,until:t+30};
     S.dan.tx=Math.max(16,Math.min(304,s?s.x+s.w/2:p.x));
     S.pending=s?function(){act(s)}:null;
   });
@@ -797,10 +855,13 @@ html[data-mode="retro"] nav{margin-left:auto}
   document.getElementById('restart').onclick=reset;
 
   ctx.imageSmoothingEnabled=false;
+  var saved=null;try{saved=localStorage.getItem('dk-game')}catch(e){}
   reset();
+  restore(saved);
   // animate only while the scene is on screen
   var onScreen=true;
-  if('IntersectionObserver' in window)new IntersectionObserver(function(es){onScreen=es[0].isIntersecting}).observe(cv);
+  if('IntersectionObserver' in window)new IntersectionObserver(function(es){onScreen=es[0].isIntersecting;
+    if(onScreen&&!flashed){flashed=true;flashUntil=t+60}}).observe(cv);
   setInterval(function(){if(onScreen&&document.documentElement.getAttribute('data-mode')==='retro')draw()},1000/30);
   draw();
 })();
