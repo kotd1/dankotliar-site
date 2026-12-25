@@ -480,9 +480,12 @@ html[data-mode="retro"] nav{margin-left:auto}
 (function(){
   var root=document.documentElement, btn=document.getElementById('modeSwitch');
   function set(m){if(m==='retro')loadRetroFonts();root.setAttribute('data-mode',m);try{localStorage.setItem('dk-mode',m)}catch(e){}}
-  try{var s=localStorage.getItem('dk-mode');if(s==='retro'||s==='pro')set(s)}catch(e){}
-  // dankotliar.com/#play opens the game
-  if(playLink){set('retro');var g=document.getElementById('game');g.scrollIntoView();addEventListener('load',function(){g.scrollIntoView()})}
+  if(playLink)set('retro');else try{var s=localStorage.getItem('dk-mode');if(s==='retro'||s==='pro')set(s)}catch(e){}
+  // switch to Play mode (through the switch, so the music starts as usual) and jump to the game
+  function openGame(){if(root.getAttribute('data-mode')!=='retro')btn.click();document.getElementById('game').scrollIntoView()}
+  // dankotliar.com/#play opens the game, on arrival or when the address changes on an open page
+  if(playLink){openGame();addEventListener('load',openGame)}
+  addEventListener('hashchange',function(){if(location.hash==='#play')openGame()});
   btn.addEventListener('click',function(){set(root.getAttribute('data-mode')==='retro'?'pro':'retro')});
   // start fetching the Play-mode fonts as soon as a visitor reaches for the switch
   btn.addEventListener('pointerenter',loadRetroFonts);btn.addEventListener('focus',loadRetroFonts);
