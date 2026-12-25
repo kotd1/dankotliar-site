@@ -524,7 +524,7 @@ html[data-mode="retro"] nav{margin-left:auto}
     'Just a dial tone. Even that feels monitored.'];
 
   function reset(){
-    S={verb:'look',item:null,on:false,mug:'desk',drank:false,book:false,won:false,score:0,awarded:{},talk:0,fails:0,moves:0,found:{},
+    S={verb:'look',item:null,on:false,mug:'desk',drank:false,book:false,won:false,score:0,awarded:{},talk:0,fails:0,moves:0,found:{},has:{},drawer:false,
        dan:{x:160,tx:160,face:1,step:0},pending:null};
     if(endEl)hideEnd();
     say('Pick a verb, then click something in the office.');
@@ -532,7 +532,7 @@ html[data-mode="retro"] nav{margin-left:auto}
   }
   // every reply follows a move, so that is when progress is saved
   function say(t,html){html?msgEl.innerHTML=t:msgEl.textContent=t;save()}
-  var KEEP=['on','mug','drank','book','won','score','awarded','talk','moves','found'];
+  var KEEP=['on','mug','drank','book','won','score','awarded','talk','moves','found','has','drawer'];
   function save(){var o={};KEEP.forEach(function(k){o[k]=S[k]});try{localStorage.setItem('dk-game',JSON.stringify(o))}catch(e){}}
   function restore(raw){
     var o;try{o=JSON.parse(raw)}catch(e){}
@@ -555,11 +555,11 @@ html[data-mode="retro"] nav{margin-left:auto}
   }
   // research secrets: side quests, each tied to one of the papers
   var SECRETS=[
-    {k:'pegasus',t:'Keeping Pegasus on the Wing',u:'https://www.tandfonline.com/doi/full/10.1080/1369118X.2023.2245873',hint:'The phone has been listening all along. Maybe open it up?'},
-    {k:'social',t:'The Return of the Social',u:'https://doi.org/10.1177/1461444820912535',hint:'The drawers remember more than they should. Take a look inside.'},
-    {k:'silicon',t:'Silicon Valley Revisited',u:'https://journals.sagepub.com/doi/10.1177/14614448251342575',hint:'One postcard on the board came from very far away. Take it down.'},
+    {k:'social',t:'The Return of the Social',u:'https://doi.org/10.1177/1461444820912535',hint:'The drawers remember more than they should. Open them, then take a good look.'},
+    {k:'pegasus',t:'Keeping Pegasus on the Wing',u:'https://www.tandfonline.com/doi/full/10.1080/1369118X.2023.2245873',hint:'The phone has been listening all along. You\'ll need a tool to open it up.'},
+    {k:'silicon',t:'Silicon Valley Revisited',u:'https://journals.sagepub.com/doi/10.1177/14614448251342575',hint:'One postcard on the board came from very far away. It\'s hard to read in this light.'},
     {k:'microbe',t:'Commodifying the Microbial Self',u:'https://www.nature.com/articles/s41599-024-04209-5',hint:'An empty mug could hold more than coffee. The plants might agree.'},
-    {k:'clouds',t:'Migrating the State into Corporate Clouds',u:'https://www.tandfonline.com/doi/full/10.1080/1369118X.2024.2343816',hint:'The window knows where the clouds are going. Open it.'}];
+    {k:'clouds',t:'Migrating the State into Corporate Clouds',u:'https://www.tandfonline.com/doi/full/10.1080/1369118X.2024.2343816',hint:'The clouds look different from up close. You\'ll need some protection from the rain.'}];
   function secret(k,text){
     var x=SECRETS.filter(function(x){return x.k===k})[0],first=!S.found[k];
     if(first){S.found[k]=1;award('s_'+k,5);track('game_secret',{secret:k});
@@ -619,9 +619,6 @@ html[data-mode="retro"] nav{margin-left:auto}
     r(222,86,30,34,'#B5651D');[94,102,110].forEach(function(dy){r(222,dy,30,1,'#7A3D00')});
     [89,97,105,113].forEach(function(dy){r(235,dy,5,1,'#222')});
     r(224,120,3,2,'#111');r(247,120,3,2,'#111');
-    // a closed umbrella leaning against the desk
-    for(i=0;i<22;i++)r(185+(i/6|0),99+i,2,1,'#AA0000');r(186,100,3,8,'#AA0000');r(187,121,1,2,'#333');
-    r(184,96,1,3,'#222');r(185,95,3,1,'#222');r(188,96,1,2,'#222');
     r(196,100,16,22,'#BDBDB8');r(195,99,18,2,'#9A9A96');r(197,97,14,3,'#E6E6E6');r(198,104,1,16,'#A8A8A2');
     // office chair
     r(124,82,20,16,'#262626');r(126,84,16,12,'#333');
@@ -678,6 +675,9 @@ html[data-mode="retro"] nav{margin-left:auto}
       rect(160,37,1,4,'#FFFF55');rect(159,41,1,3,'#FFFF55');rect(160,44,1,4,'#FFFF55');rect(158,48,1,3,'#FFFF55')}
     for(var k=0;k<16;k++){var rx=134+((k*37+t*0.6)%36|0), ry=36+((k*23+t*3)%42|0);
       if(ry>54&&ry<60)continue; if(rx>=150&&rx<=152)continue; rect(rx,ry,1,3,'#D4DEE8')}
+    // a closed umbrella leaning against the desk, until it's taken
+    if(!S.has.umbrella){for(var u=0;u<22;u++)rect(185+(u/6|0),99+u,2,1,'#AA0000');rect(186,100,3,8,'#AA0000');rect(187,121,1,2,'#333');
+      rect(184,96,1,3,'#222');rect(185,95,3,1,'#222');rect(188,96,1,2,'#222')}
     // the Holiday of Holidays: a hanukkiah, a small tree and a crescent with a star
     var G='#C9A227';
     rect(248,78,7,2,G);rect(251,72,1,6,G);
@@ -742,7 +742,7 @@ html[data-mode="retro"] nav{margin-left:auto}
     {id:'light',name:'ceiling light',x:150,y:2,w:112,h:9},
     {id:'window',name:'window',x:128,y:15,w:48,h:65},
     {id:'board',name:'pin board',x:262,y:26,w:52,h:58},
-    {id:'umbrella',name:'umbrella',x:181,y:93,w:12,h:31},
+    {id:'umbrella',name:'umbrella',x:181,y:93,w:12,h:31,show:function(){return !S.has.umbrella}},
     {id:'bin',name:'trash bin',x:194,y:96,w:20,h:27},
     {id:'drawers',name:'drawers',x:220,y:85,w:34,h:38},
     {id:'chair',name:'office chair',x:112,y:80,w:38,h:40},
@@ -760,17 +760,22 @@ html[data-mode="retro"] nav{margin-left:auto}
   /* ---------- interaction ---------- */
   function setVerb(v){S.verb=v;S.item=null;[].forEach.call(verbsEl.querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',b.dataset.v===v)});renderInv();sentence()}
   function sentence(target){var s=S.item?('Use '+itemName(S.item)+' with'):VERB[S.verb];sentenceEl.textContent=s+(target?' '+target:'')}
-  function itemName(k){return k==='mug'?(S.drank?'empty mug':'coffee mug'):'theory book'}
+  var ITEMS={screwdriver:'screwdriver',umbrella:'umbrella',postcard:'postcard'};
+  function itemName(k){return k==='mug'?(S.drank?'empty mug':'coffee mug'):k==='book'?'theory book':ITEMS[k]}
   function renderInv(){
     [].forEach.call(invEl.querySelectorAll('button'),function(b){b.remove()});
-    var items=[];if(S&&S.mug==='inv')items.push('mug');if(S&&S.book)items.push('book');
+    var items=[];if(S&&S.mug==='inv')items.push('mug');if(S&&S.book)items.push('book');if(S)Object.keys(ITEMS).forEach(function(k){if(S.has[k])items.push(k)});
     document.getElementById('empty').style.display=items.length?'none':'';
     items.forEach(function(k){var b=document.createElement('button');b.textContent=itemName(k);
       b.setAttribute('aria-pressed',S.item===k);b.onclick=function(){useItem(k)};invEl.appendChild(b)});
   }
   function useItem(k){
     S.moves++;
-    if(S.verb==='look'){say(k==='mug'?(S.drank?'An empty mug. It held up its end of the deal.':'Lukewarm coffee. Still technically coffee.'):'A dog-eared volume of social theory, heavily underlined.');return}
+    if(S.verb==='look'){say({mug:S.drank?'An empty mug. It held up its end of the deal.':'Lukewarm coffee. Still technically coffee.',
+      book:'A dog-eared volume of social theory, heavily underlined.',
+      screwdriver:'A tiny screwdriver. Perfect for small, nosy devices.',
+      umbrella:'A wet umbrella. Winter has arrived on the Carmel.',
+      postcard:'"Greetings from Silicon Valley". The back is too faint to read in this light.'}[k]);return}
     if(S.verb==='use'){
       if(k==='mug'&&!S.drank){S.drank=true;award('drink',5);say('You drink the coffee. Your brain reaches academic operating temperature.');renderInv();return}
       S.item=k;renderInv();sentence();return}
@@ -778,7 +783,6 @@ html[data-mode="retro"] nav{margin-left:auto}
     if(S.verb==='talk'){say('Talking to your stuff. The deadline is getting to you.');return}
     say('Nothing happens.');
   }
-  // the end screen: moves, the reward, and a way to pass the game on
   // the end screen, over the scene: score, moves, the secrets still hidden, and what to do next
   var endEl=document.getElementById('endcard');
   function showEnd(){
@@ -812,6 +816,10 @@ html[data-mode="retro"] nav{margin-left:auto}
         say('You weave in the theory, cite generously and hit Submit… <b>ACCEPTED!</b> Your reward: <a href="#writing">the real publication list</a>.',true);
         return showEnd();
       }
+      if(it==='screwdriver'&&id==='phone')return say(secret('pegasus','You unscrew the receiver. Inside, a tiny bug with wings blinks back at you. It has every legal permit it needs.'),true);
+      if(it==='screwdriver'&&id==='computer')return say('Opening it would void the warranty.');
+      if(it==='umbrella'&&id==='window')return say(secret('clouds','You open the window, hold the umbrella outside and look up. The clouds have logos on them. Somewhere above the Carmel, the state is quietly migrating into a corporate cloud.'),true);
+      if(it==='postcard'&&id==='light'){S.has.postcard=false;renderInv();return say(secret('silicon','You hold the postcard up to the light. On the back: "Wish you were here. Actually, we already are." You pin it back on the board.'),true)}
       if(it==='mug'&&id==='computer')return say('Never mix coffee and hardware.');
       if(it==='mug'&&S.drank&&(id==='pothos'||id==='plants'))return say(secret('microbe','You scoop a little soil into the empty mug. Billions of microbes, each one ready to be personalized.'),true);
       if(it==='mug'&&(id==='pothos'||id==='plants'))return say('The plants politely decline. Coffee is for reviewers.');
@@ -839,7 +847,7 @@ html[data-mode="retro"] nav{margin-left:auto}
         board:'Postcards, including one that says "Greetings from Silicon Valley".',
         bin:'Rejected drafts. Sorry: "early versions".',
         umbrella:'A wet umbrella. Winter has arrived on the Carmel.',
-        drawers:'Four drawers of institutional memory.',
+        drawers:function(){return S.drawer?secret('social','Old printouts of user clusters, each with a human name scribbled on it. One of the clusters is you.'):'Four drawers of institutional memory.'},
         chair:'A standard-issue office chair. It has seen many deadlines.',
         desk:'An L-shaped desk, mostly claimed by the pothos.'},
       pick:{
@@ -847,19 +855,21 @@ html[data-mode="retro"] nav{margin-left:auto}
         books:function(){if(S.book)return 'You already took the useful one.';S.book=true;award('book',5);renderInv();return 'You pull out a dog-eared theory book.'},
         phone:function(){return 'You lift the receiver. '+phoneLines[0]+' You put it down.'},
         pothos:'It has grown into the shelf. It\'s staying.',plants:'They\'re happy on the sill.',
-        figurine:'It stays where it can keep watch.',umbrella:'You\'ll need it on the way home. Not yet.',hanukkiah:'Better not. The candles are lit.',tree:'It\'s happy on the shelf.',crescent:'It stays on the shelf, twinkling.',papers:'You\'ve carried enough peer reviews for one lifetime.',
-        board:function(){return secret('silicon','You take down the postcard. On the back: "Wish you were here. Actually, we already are."')},_:'You can\'t pick that up.'},
+        figurine:'It stays where it can keep watch.',umbrella:function(){S.has.umbrella=true;renderInv();return 'You take the umbrella. Still wet.'},hanukkiah:'Better not. The candles are lit.',tree:'It\'s happy on the shelf.',crescent:'It stays on the shelf, twinkling.',papers:'You\'ve carried enough peer reviews for one lifetime.',
+        board:function(){if(S.found.silicon)return 'The postcard is back on the board. You\'ve read enough.';if(S.has.postcard)return 'You already have the postcard.';
+          S.has.postcard=true;renderInv();return 'You take down the Silicon Valley postcard. There\'s tiny writing on the back, too faint to read.'},_:'You can\'t pick that up.'},
       use:{
         computer:function(){if(S.on)return R.look.computer;S.on=true;award('on',5);return 'The screen flickers to life: REVISE & RESUBMIT. Reviewer 2 wants "more theory".'},
         chair:'Sit or stand? You hesitate. Who gets to choose?',
         umbrella:'Opening an umbrella indoors? Reviewer 2 is bad luck enough.',
         light:'The switch is by the door. The lights stay on, like the deadline.',
-        phone:function(){return R.talk.phone()},window:function(){return R.open.window()},
+        phone:function(){return R.talk.phone()},window:function(){return R.open.window},
         drawers:function(){return R.open.drawers()},_:'Nothing happens.'},
       open:{
-        window:function(){return secret('clouds','Rain blows in. Somewhere above the Carmel, the state is quietly migrating into a corporate cloud.')},
-        drawers:function(){return secret('social','Old printouts of user clusters, each with a human name scribbled on it. One of the clusters is you.')},
-        phone:function(){return secret('pegasus','You unscrew the receiver. Inside, a tiny bug with wings blinks back at you. It has every legal permit it needs.')},
+        window:'You open it a crack. Rain blows in. You close it again.',
+        drawers:function(){if(S.drawer)return 'They\'re already open. The printouts inside look oddly personal.';
+          S.drawer=true;S.has.screwdriver=true;renderInv();return 'You open the drawers. Under a pile of old printouts lies a tiny screwdriver. You take it.'},
+        phone:'It\'s screwed shut. Literally.',
         computer:'Opening it would void the warranty.',umbrella:'Opening an umbrella indoors? Reviewer 2 is bad luck enough.',_:'It doesn\'t open.'},
       talk:{
         phone:function(){var l=phoneLines[S.talk%phoneLines.length];S.talk++;return l},
