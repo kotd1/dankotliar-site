@@ -511,7 +511,7 @@ html[data-mode="retro"] nav{margin-left:auto}
     'Just a dial tone. Even that feels monitored.'];
 
   function reset(){
-    S={verb:'look',item:null,on:false,mug:'desk',drank:false,book:false,won:false,score:0,awarded:{},talk:0,fails:0,
+    S={verb:'look',item:null,on:false,mug:'desk',drank:false,book:false,won:false,score:0,awarded:{},talk:0,fails:0,moves:0,
        dan:{x:160,tx:160,face:1,step:0},pending:null};
     say('Pick a verb, then click something in the office.');
     setVerb('look'); renderInv(); updScore();
@@ -731,6 +731,7 @@ html[data-mode="retro"] nav{margin-left:auto}
       b.setAttribute('aria-pressed',S.item===k);b.onclick=function(){useItem(k)};invEl.appendChild(b)});
   }
   function useItem(k){
+    S.moves++;
     if(S.verb==='look'){say(k==='mug'?(S.drank?'An empty mug. It held up its end of the deal.':'Lukewarm coffee. Still technically coffee.'):'A dog-eared volume of social theory, heavily underlined.');return}
     if(S.verb==='use'){
       if(k==='mug'&&!S.drank){S.drank=true;award('drink',5);say('You drink the coffee. Your brain reaches academic operating temperature.');renderInv();return}
@@ -739,17 +740,31 @@ html[data-mode="retro"] nav{margin-left:auto}
     if(S.verb==='talk'){say('Talking to your stuff. The deadline is getting to you.');return}
     say('Nothing happens.');
   }
+  // the end screen: moves, the reward, and a way to pass the game on
+  function ending(){
+    return 'You finished the game in '+S.moves+' moves. Your reward: <a href="#writing">the real publication list</a>.'+
+      '<span class="gamebtns"><button class="restart" type="button" data-end="share">Share the game</button><button class="restart" type="button" data-end="again">Play again</button></span>';
+  }
+  msgEl.addEventListener('click',function(e){
+    var b=e.target.closest('[data-end]');if(!b)return;
+    if(b.dataset.end==='again'){reset();return}
+    var url='https://www.dankotliar.com/#play',text='I got my paper past Reviewer 2 in '+S.moves+' moves. Can you do better?';
+    track('game_share');
+    if(navigator.share)navigator.share({title:'ADVENTURE.EXE',text:text,url:url}).catch(function(){});
+    else if(navigator.clipboard)navigator.clipboard.writeText(text+' '+url).then(function(){b.textContent='Link copied!'},function(){b.textContent=url});
+    else b.textContent=url;
+  });
   // after a few dead ends in a row, point to the figurine
   function nudge(){return ++S.fails%3?'':NUDGE}
   function act(spot){
-    var id=spot.id, v=S.verb;
+    var id=spot.id, v=S.verb;S.moves++;
     if(S.item){var it=S.item;S.item=null;renderInv();sentence();
       if(it==='book'&&id==='computer'){
         if(!S.on)return say('The computer is asleep. Wake it up first.');
         if(!S.drank)return say('You stare at the theory. The theory stares back. You need coffee first.');
         if(S.won)return say('It\'s already accepted. Don\'t tempt fate.');
-        S.won=true;award('win',10);track('game_win');
-        return say('You weave in the theory, cite generously and hit Submit… <b>ACCEPTED!</b> You finished the game. Your reward: <a href="#writing">the real publication list</a>.',true);
+        S.won=true;award('win',10);track('game_win',{moves:S.moves});
+        return say('You weave in the theory, cite generously and hit Submit… <b>ACCEPTED!</b> '+ending(),true);
       }
       if(it==='mug'&&id==='computer')return say('Never mix coffee and hardware.');
       if(it==='mug'&&(id==='pothos'||id==='plants'))return say('The plants politely decline. Coffee is for reviewers.');
