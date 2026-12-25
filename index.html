@@ -232,6 +232,7 @@ html[data-mode="retro"] .msg a:hover{background:var(--ega-yellow);color:#000}
 
 /* publication boxes */
 .pubhint{font-size:14px;color:var(--muted);margin:-8px 0 8px}
+.playhint{font-size:14px;color:var(--muted);margin:14px 0 0}
 details.pub>summary{list-style:none;cursor:pointer;display:block;position:relative;padding-right:28px}
 details.pub>summary::-webkit-details-marker{display:none}
 details.pub>summary::after{content:"+";position:absolute;right:4px;top:0;font-weight:600;color:var(--accent);font-size:18px}
@@ -354,6 +355,7 @@ html[data-mode="retro"] nav{margin-left:auto}
         <a class="pill" href="https://orcid.org/0000-0001-7028-1678" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="8.5" cy="11" r="2" fill="none" stroke="currentColor" stroke-width="2"/><path d="M5.5 16c.8-1.6 1.8-2.2 3-2.2s2.2.6 3 2.2M14 10h4M14 14h4" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>ORCID</span></a>
         <a class="pill" href="https://scholar.google.com/citations?user=3He9aKwAAAAJ&amp;hl=en" target="_blank" rel="noopener"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9l10-5 10 5-10 5z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 11v5c0 1.5 2.7 3 6 3s6-1.5 6-3v-5M22 9v6" fill="none" stroke="currentColor" stroke-width="2"/></svg><span>Google Scholar</span></a>
       </div>
+      <p class="pro playhint">P.S. This site hides a tiny point-and-click game about getting past Reviewer 2. <a href="#play" id="playHint">Play it →</a></p>
       <div class="retro prompt">C:\KOTLIAR&gt; adventure.exe<span class="cur">_</span></div>
     </div>
   </div>
@@ -486,6 +488,8 @@ html[data-mode="retro"] nav{margin-left:auto}
   // dankotliar.com/#play opens the game, on arrival or when the address changes on an open page
   if(playLink){openGame();addEventListener('load',openGame)}
   addEventListener('hashchange',function(){if(location.hash==='#play')openGame()});
+  // the P.S. line under the links
+  document.getElementById('playHint').addEventListener('click',function(e){e.preventDefault();track('play_hint_click');openGame()});
   btn.addEventListener('click',function(){set(root.getAttribute('data-mode')==='retro'?'pro':'retro')});
   // start fetching the Play-mode fonts as soon as a visitor reaches for the switch
   btn.addEventListener('pointerenter',loadRetroFonts);btn.addEventListener('focus',loadRetroFonts);
