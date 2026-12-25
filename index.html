@@ -590,12 +590,14 @@ html[data-mode="retro"] nav{margin-left:auto}
   function updScore(){var t='Score: '+S.score+' of 55';document.getElementById('scoreTop').textContent=t;document.getElementById('scoreFoot').textContent=t}
 
   /* ---------- static background (drawn once) ---------- */
-  // the room is painted once onto its own canvas; a browser may wipe that canvas while the page is hidden
-  // (e.g. to free graphics memory), so it is painted again when the page comes back or the canvas is restored
-  var bg=document.createElement('canvas');bg.width=320;bg.height=144;
-  function paintBg(){
-    var g=bg.getContext('2d');g.clearRect(0,0,320,144);
-    function r(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
+  // the room is drawn straight onto the scene every frame: some browsers (Firefox among them) can lose
+  // a separate off-screen canvas, which left only the moving parts on a blank blue screen.
+  // Its rectangles are worked out once and replayed, setting the colour only when it changes.
+  var ROOM=[];
+  (function(){
+    var g={beginPath:function(){g.path=[]},moveTo:function(x,y){g.path.push(x,y)},lineTo:function(x,y){g.path.push(x,y)},
+      fill:function(){ROOM.push({poly:g.path,c:g.fillStyle})}};
+    function r(x,y,w,h,c){ROOM.push(x,y,w,h,c)}
     var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
     // perforated ceiling + fluorescent panels
     r(0,0,320,15,'#C8C8C4');
@@ -690,19 +692,21 @@ html[data-mode="retro"] nav{margin-left:auto}
       }
     });
     for(i=0;i<26;i++)r(12+rnd()*28|0,14+rnd()*12|0,4,3,['#00AA00','#55CC55','#1F8A1F'][i%3]);
+  })();
+  function drawRoom(){
+    var last=null;
+    for(var i=0;i<ROOM.length;){var o=ROOM[i];
+      if(typeof o==='object'){ctx.fillStyle=last=o.c;ctx.beginPath();ctx.moveTo(o.poly[0],o.poly[1]);
+        for(var j=2;j<o.poly.length;j+=2)ctx.lineTo(o.poly[j],o.poly[j+1]);ctx.fill();i++;continue}
+      if(ROOM[i+4]!==last)ctx.fillStyle=last=ROOM[i+4];ctx.fillRect(o,ROOM[i+1],ROOM[i+2],ROOM[i+3]);i+=5}
   }
-  paintBg();
-  bg.addEventListener('contextrestored',paintBg);
-  cv.addEventListener('contextrestored',function(){ctx.imageSmoothingEnabled=false});
-  document.addEventListener('visibilitychange',function(){if(!document.hidden)paintBg()});
-  addEventListener('pageshow',paintBg);
 
   /* ---------- per-frame drawing ---------- */
   function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
   var t=0;
   function draw(){
     t++;
-    ctx.drawImage(bg,0,0);
+    drawRoom();
     // books on the lower shelf (one goes missing once taken)
     var bc=['#AA0000','#0000AA','#AAAA00','#00AA00','#5555FF','#AA00AA','#FFFFFF'];
     for(var b=0;b<7;b++){if(b===4&&S.book)continue;var h=10+(b*5)%5;rect(12+b*4,66-h,3,h,bc[b])}
