@@ -948,7 +948,15 @@ html[data-mode="retro"] nav{margin-left:auto}
         plants:'The rosemary smells encouraging.',
         figurine:function(){S.fails=0;return hint()},
         computer:'You plead with Reviewer 2. Reviewer 2 is unmoved.',_:'It doesn\'t answer.'},
-      walk:{_:''}
+      // walking up to something gives a closer look, and sometimes a nudge in the right direction
+      walk:{
+        window:'You walk over to the window and stretch your legs. A good spot for thinking about the next revision.',
+        board:function(){return S.found.silicon?'You walk up to the pin board. The postcard is back in its place.':'You walk up to the pin board. One postcard is from Silicon Valley. There\'s tiny writing on its back.'},
+        drawers:function(){return S.drawer?'You walk over to the drawers. The printouts are still inside, waiting.':'You walk over to the drawers. One of them isn\'t quite shut.'},
+        computer:function(){return S.on?'You lean in toward the screen. Reviewer 2 is still waiting.':'You walk up to the computer. A tiny light blinks on the power button.'},
+        figurine:'You step up to the shelf. The figurine seems to want a word.',
+        chair:'You sit down for a moment. The chair creaks in solidarity.',
+        _:function(){return 'You walk over to the '+spot.name+'.'}}
     };
     var r=R[v][id]!==undefined?R[v][id]:R[v]._;
     if(typeof r==='function')r=r();
