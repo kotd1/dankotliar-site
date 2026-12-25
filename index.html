@@ -732,10 +732,18 @@ html[data-mode="retro"] nav{margin-left:auto}
     // sunglasses on the desk, between the phone and the computer, in spring and summer
     if(!RAINY&&!S.has.shades){rect(44,76,1,1,'#111');rect(45,77,4,2,'#111');rect(49,77,1,1,'#111');rect(50,77,4,2,'#111');rect(54,76,1,1,'#111');
       rect(46,77,1,1,'#7777AA');rect(51,77,1,1,'#7777AA')}
-    // a New Year sign, with confetti on the desk
-    if(SEASON==='newyear'){var DG={0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001111001111',4:'101101111001001',5:'111100111001111',6:'111100111101111',7:'111001001001001',8:'111101111101111',9:'111101111001111'};
-      rect(239,65,21,12,'#C9A227');rect(240,66,19,10,'#1A1A1A');rect(248,77,5,3,'#C9A227');
-      String(NEWYEAR).split('').forEach(function(ch,i){var bits=DG[ch];for(var b=0;b<15;b++)if(bits[b]==='1')rect(242+i*4+b%3,68+(b/3|0),1,1,(t>>4)%2&&i===3?'#FFFFFF':'#FFD040')});
+    // a New Year banner on the wall between the window and the board: one pin has come out, so it hangs at a tilt
+    // and its loose end sways a little; and confetti on the desk
+    if(SEASON==='newyear'){var DG={0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001111001111',4:'101101111001001',5:'111100111001111',6:'111100111101111',7:'111001001001001',8:'111101111101111',9:'111101111001111',
+        H:'101101111101101',A:'010101111101101',P:'110101110100100',Y:'101101010010010',' ':'000000000000000'};
+      var BT='HAPPY '+NEWYEAR,BX=194,BY=30,BW=BT.length*4+3,drop=6+((t>>4)%6===0?1:0),RB=['#FF5555','#FFFF55','#55FF55','#55FFFF','#FF55FF'];
+      rect(BX,BY-3,1,1,'#DD2222');rect(BX+1,BY-2,1,2,'#8A7A5A');                       // the pin that holds
+      rect(BX+BW-2,BY-3,1,1,'#DD2222');                                                   // the pin that let go
+      for(var bc=0;bc<BW;bc++){var by=BY+Math.round((bc<2?0:2+((bc-2)>>2)*4)*drop/(BW-1)),sc=RB[(bc>>2)%5];   // whole letters step down, so they stay legible
+        rect(BX+bc,by,1,1,sc);rect(BX+bc,by+1,1,7,'#1A1A6A');rect(BX+bc,by+8,1,1,sc);
+        var ci=(bc-2)>>2,cx=(bc-2)%4,ch=BT[ci];
+        if(bc>=2&&cx<3&&ch&&DG[ch])for(var cr=0;cr<5;cr++)if(DG[ch][cr*3+cx]==='1')rect(BX+bc,by+2+cr,1,1,ci<6?'#FFD040':'#FFFFFF')}
+      rect(BX+BW-1,BY+drop-2,1,2,'#8A7A5A');                                              // the loose string
       [[228,79,'#FF5555'],[232,78,'#55FFFF'],[236,79,'#FFFF55'],[262,78,'#FF55FF'],[257,79,'#55FF55'],[226,78,'#FFFF55']].forEach(function(c){rect(c[0],c[1],1,1,c[2])})}
     // a closed umbrella leaning against the desk in the rainy months, until it's taken
     if(RAINY&&!S.has.umbrella){for(var u=0;u<22;u++)rect(185+(u/6|0),99+u,2,1,'#AA0000');rect(186,100,3,8,'#AA0000');rect(187,121,1,2,'#333');
@@ -795,7 +803,7 @@ html[data-mode="retro"] nav{margin-left:auto}
     {id:'crescent',name:'crescent and star',x:40,y:53,w:16,h:13,show:function(){return SEASON==='holiday'}},
     {id:'pothos',name:'pothos',x:2,y:14,w:48,h:16},
     {id:'hanukkiah',name:'hanukkiah',x:241,y:63,w:20,h:18,show:function(){return SEASON==='holiday'}},
-    {id:'sign',name:'New Year sign',x:238,y:64,w:23,h:16,show:function(){return SEASON==='newyear'}},
+    {id:'sign',name:'New Year banner',x:191,y:25,w:50,h:22,show:function(){return SEASON==='newyear'}},
     {id:'light',name:'ceiling light',x:150,y:2,w:112,h:9},
     {id:'window',name:'window',x:128,y:15,w:48,h:65},
     {id:'board',name:'pin board',x:262,y:26,w:52,h:58},
@@ -904,7 +912,7 @@ html[data-mode="retro"] nav{margin-left:auto}
             summer:'Hazy summer light over the Carmel. Somewhere beyond the hills, a data center hums, and stays cool.',
             autumn:'The first clouds of autumn over the Carmel. Somewhere beyond them, a data center hums.'}[SEASON]
           ||'Rain over the green hills of Mount Carmel. Somewhere beyond them, a data center hums.',
-        sign:'A small "'+NEWYEAR+'" sign, still glittering. New year, same Reviewer 2.',shades:SHADES,
+        sign:'A colorful "HAPPY '+NEWYEAR+'" banner, hanging on by a single pin. New year, same Reviewer 2.',shades:SHADES,
         hanukkiah:'A hanukkiah, all candles lit. December in Haifa: the Holiday of Holidays.',
         tree:'A tiny Christmas tree, blinking politely. Down the hill, Wadi Nisnas is all lit up for the festival.',
         crescent:'A crescent and a twinkling star, for Ramadan. In Haifa, three holidays share one celebration.',
@@ -920,7 +928,7 @@ html[data-mode="retro"] nav{margin-left:auto}
         phone:function(){return 'You lift the receiver. '+phoneLines[0]+' You put it down.'},
         pothos:'It has grown into the shelf. It\'s staying.',plants:'They\'re happy on the sill.',
         figurine:'It stays where it can keep watch.',umbrella:function(){S.has.umbrella=true;step('umbrella_taken');renderInv();return SEASON==='autumn'?'You take the umbrella. Better safe than soaked.':'You take the umbrella. Still wet.'},
-        shades:function(){S.has.shades=true;step('sunglasses_taken');renderInv();return 'You take the sunglasses.'},sign:'Leave it up a little longer. The year is still new.',hanukkiah:'Better not. The candles are lit.',tree:'It\'s happy on the shelf.',crescent:'It stays on the shelf, twinkling.',papers:'You\'ve carried enough peer reviews for one lifetime.',
+        shades:function(){S.has.shades=true;step('sunglasses_taken');renderInv();return 'You take the sunglasses.'},sign:'You reach for the banner, then stop. Time moves fast enough on its own. No need to rush it.',hanukkiah:'Better not. The candles are lit.',tree:'It\'s happy on the shelf.',crescent:'It stays on the shelf, twinkling.',papers:'You\'ve carried enough peer reviews for one lifetime.',
         board:function(){if(S.found.silicon)return 'The postcard is back on the board. You\'ve read enough.';if(S.has.postcard)return 'You already have the postcard.';
           S.has.postcard=true;step('postcard_taken');renderInv();return 'You take down the Silicon Valley postcard. There\'s tiny writing on the back, too faint to read.'},_:'You can\'t pick that up.'},
       use:{
@@ -929,7 +937,8 @@ html[data-mode="retro"] nav{margin-left:auto}
         umbrella:'Opening an umbrella indoors? Reviewer 2 is bad luck enough.',
         light:'The switch is by the door. The lights stay on, like the deadline.',
         phone:function(){return R.talk.phone()},window:function(){return R.open.window},
-        drawers:function(){return R.open.drawers()},_:'Nothing happens.'},
+        drawers:function(){return R.open.drawers()},
+        sign:'You push the loose end back up. It slowly tilts down again. Like the year, it will go its own way.',_:'Nothing happens.'},
       open:{
         window:{newyear:'You open it a crack. Cold air and distant cheering blow in. You close it again.',
           spring:'You open it a crack. A breeze smells of blossoms. You close it again, reluctantly.',
