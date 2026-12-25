@@ -349,7 +349,7 @@ html[data-mode="retro"] .hdrmusic{margin-left:0}
       <a href="#about">Bio</a><a href="#writing">Writing</a><a href="#teaching">Teaching</a><a href="#updates">Updates</a><a href="#contact">Contact</a>
     </nav>
     <button class="retro hdrmusic" id="hdrMusic" type="button" aria-pressed="false" title="Music on/off">♪ Off</button>
-    <button class="switch" id="modeSwitch" aria-pressed="false" title="Switch display mode">
+    <button class="switch" id="modeSwitch" title="Switch display mode">
       <span class="track"><span class="knob"></span></span>
       <span class="pro">Play mode</span><span class="retro">Exit game</span>
     </button>
@@ -497,7 +497,7 @@ html[data-mode="retro"] .hdrmusic{margin-left:0}
 /* ---------- mode switch ---------- */
 (function(){
   var root=document.documentElement, btn=document.getElementById('modeSwitch');
-  function set(m){if(m==='retro')loadRetroFonts();root.setAttribute('data-mode',m);btn.setAttribute('aria-pressed',m==='retro');try{localStorage.setItem('dk-mode',m)}catch(e){}}
+  function set(m){if(m==='retro')loadRetroFonts();root.setAttribute('data-mode',m);try{localStorage.setItem('dk-mode',m)}catch(e){}}
   try{var s=localStorage.getItem('dk-mode');if(s==='retro'||s==='pro')set(s)}catch(e){}
   btn.addEventListener('click',function(){set(root.getAttribute('data-mode')==='retro'?'pro':'retro')});
   // start fetching the Play-mode fonts as soon as a visitor reaches for the switch
