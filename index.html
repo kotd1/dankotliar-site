@@ -58,8 +58,10 @@
 <script>
   // Play-mode fonts load only when Play mode is used
   function loadRetroFonts(){if(document.getElementById('retroFonts'))return;var l=document.createElement('link');l.id='retroFonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap';document.head.appendChild(l)}
-  // apply a saved Play mode before the page first paints
-  try{if(localStorage.getItem('dk-mode')==='retro'){document.documentElement.setAttribute('data-mode','retro');loadRetroFonts()}}catch(e){}
+  // apply Play mode before the page first paints: when saved, or when the link is dankotliar.com/#play
+  var playLink=location.hash==='#play',savedPlay=false;
+  try{savedPlay=localStorage.getItem('dk-mode')==='retro'}catch(e){}
+  if(playLink||savedPlay){document.documentElement.setAttribute('data-mode','retro');loadRetroFonts()}
 </script>
 <style>
 /* =========================================================
@@ -479,6 +481,8 @@ html[data-mode="retro"] nav{margin-left:auto}
   var root=document.documentElement, btn=document.getElementById('modeSwitch');
   function set(m){if(m==='retro')loadRetroFonts();root.setAttribute('data-mode',m);try{localStorage.setItem('dk-mode',m)}catch(e){}}
   try{var s=localStorage.getItem('dk-mode');if(s==='retro'||s==='pro')set(s)}catch(e){}
+  // dankotliar.com/#play opens the game
+  if(playLink){set('retro');var g=document.getElementById('game');g.scrollIntoView();addEventListener('load',function(){g.scrollIntoView()})}
   btn.addEventListener('click',function(){set(root.getAttribute('data-mode')==='retro'?'pro':'retro')});
   // start fetching the Play-mode fonts as soon as a visitor reaches for the switch
   btn.addEventListener('pointerenter',loadRetroFonts);btn.addEventListener('focus',loadRetroFonts);
