@@ -538,7 +538,7 @@ html[data-mode="retro"] nav{margin-left:auto}
     'Just a dial tone. Even that feels monitored.'];
 
   function reset(){
-    S={verb:'look',item:null,on:false,mug:'desk',drank:false,book:false,won:false,score:0,awarded:{},talk:0,fails:0,moves:0,found:{},has:{},drawer:false,
+    S={verb:'look',item:null,on:false,mug:'desk',drank:false,book:false,won:false,score:0,awarded:{},talk:0,fails:0,moves:0,found:{},has:{},drawer:false,steps:{},
        dan:{x:160,tx:160,face:1,step:0},pending:null};
     if(endEl)hideEnd();
     say('Pick a verb, then click something in the office.');
@@ -546,7 +546,7 @@ html[data-mode="retro"] nav{margin-left:auto}
   }
   // every reply follows a move, so that is when progress is saved
   function say(t,html){html?msgEl.innerHTML=t:msgEl.textContent=t;save()}
-  var KEEP=['on','mug','drank','book','won','score','awarded','talk','moves','found','has','drawer'];
+  var KEEP=['on','mug','drank','book','won','score','awarded','talk','moves','found','has','drawer','steps'];
   function save(){var o={};KEEP.forEach(function(k){o[k]=S[k]});try{localStorage.setItem('dk-game',JSON.stringify(o))}catch(e){}}
   function restore(raw){
     var o;try{o=JSON.parse(raw)}catch(e){}
@@ -556,6 +556,9 @@ html[data-mode="retro"] nav{margin-left:auto}
     if(S.won)say('Welcome back. Your paper is still accepted.');
     else say('Welcome back. You pick up where you left off.');
   }
+  function sfx(k){if(window.dkSfx)window.dkSfx(k)}
+  // each puzzle step plays a sound and, the first time, sends one Analytics event, to see where players get stuck
+  function step(k){sfx('pick');if(!S.steps[k]){S.steps[k]=1;track('game_step',{step:k,moves:S.moves})}}
   function award(k,n){if(!S.awarded[k]){S.awarded[k]=1;S.score+=n;S.fails=0;updScore()}}
   // the figurine always knows the next step
   function hint(){
@@ -579,7 +582,7 @@ html[data-mode="retro"] nav{margin-left:auto}
   var SHADES='Sunglasses. In Haifa, they\'re part of the dress code.';
   function secret(k,text){
     var x=SECRETS.filter(function(x){return x.k===k})[0],first=!S.found[k];
-    if(first){S.found[k]=1;award('s_'+k,5);track('game_secret',{secret:k});
+    if(first){S.found[k]=1;award('s_'+k,5);sfx('secret');track('game_secret',{secret:k});
       if(S.won&&SECRETS.every(function(x){return S.found[x.k]}))showEnd()}
     return text+'<br>📄 '+(first?'Research secret found: ':'')+'<a href="'+x.u+'" target="_blank" rel="noopener">'+x.t+'</a>';
   }
@@ -753,19 +756,12 @@ html[data-mode="retro"] nav{margin-left:auto}
     // coffee mug
     if(S.mug==='desk'){rect(122,74,7,6,'#FFFFFF');rect(129,75,2,3,'#FFFFFF');rect(123,75,5,1,'#552A00');
       if(!S.drank&&(t>>3)%2){rect(124,70,1,2,'#B0B0B0');rect(127,68,1,3,'#B0B0B0')}}
-    // a brief flash of what can be clicked when the game first comes into view (with a mouse only)
-    if(t<flashUntil&&(t>>3)%2)spots.forEach(function(s){if(s.w<=60&&(!s.show||s.show()))corners(s)});
     // Dan
     var d=S.dan, moving=Math.abs(d.tx-d.x)>1;
     if(moving){d.face=d.tx>d.x?1:-1;d.x+=d.face*2;d.step++}
     else if(S.pending){var p=S.pending;S.pending=null;p()}
     drawDan(d.x|0,139,moving?((d.step>>3)%2?1:-1):0,d.face);
   }
-  // yellow corner marks around a spot
-  function corners(s){var x=s.x,y=s.y,w=s.w,h=s.h,c='#FFFF55';
-    rect(x,y,3,1,c);rect(x,y,1,3,c);rect(x+w-3,y,3,1,c);rect(x+w-1,y,1,3,c);
-    rect(x,y+h-1,3,1,c);rect(x,y+h-3,1,3,c);rect(x+w-3,y+h-1,3,1,c);rect(x+w-1,y+h-3,1,3,c)}
-  var flashUntil=0,flashed=!(window.matchMedia&&matchMedia('(hover:hover)').matches);
   var DAN=[
     "....HHHHHH....","...HHHHHHHH...","..HHhHHHHHHH..","..HSSSSSSSSH..","..HSkkSSkkSH..",
     "..sSWESSWESs..","...SSSsSSSS...","...SSSssSSS...","...SSSSSSSS...","....SmmmmS....",".....sSSs.....","...BBWWWBB....","..BBBBWBBBB...",".BBBBBBBBBBB..",".BBBBBBBBBBB..",
@@ -838,7 +834,7 @@ html[data-mode="retro"] nav{margin-left:auto}
       umbrella:UMBRELLA,shades:SHADES,
       postcard:'"Greetings from Silicon Valley". The back is too faint to read in this light.'}[k]);return}
     if(S.verb==='use'){
-      if(k==='mug'&&!S.drank){S.drank=true;award('drink',5);say('You drink the coffee. Your brain reaches academic operating temperature.');renderInv();return}
+      if(k==='mug'&&!S.drank){S.drank=true;award('drink',5);step('coffee_drunk');say('You drink the coffee. Your brain reaches academic operating temperature.');renderInv();return}
       S.item=k;renderInv();sentence();return}
     if(S.verb==='pick'){say('You already have it.');return}
     if(S.verb==='talk'){say('Talking to your stuff. The deadline is getting to you.');return}
@@ -873,7 +869,7 @@ html[data-mode="retro"] nav{margin-left:auto}
         if(!S.on)return say('The computer is asleep. Wake it up first.');
         if(!S.drank)return say('You stare at the theory. The theory stares back. You need coffee first.');
         if(S.won)return say('It\'s already accepted. Don\'t tempt fate.');
-        S.won=true;award('win',10);track('game_win',{moves:S.moves});
+        S.won=true;award('win',10);sfx('win');track('game_win',{moves:S.moves});
         say('You weave in the theory, cite generously and hit Submit… <b>ACCEPTED!</b> Your reward: <a href="#writing">the real publication list</a>.',true);
         return showEnd();
       }
@@ -888,7 +884,7 @@ html[data-mode="retro"] nav{margin-left:auto}
       if(it==='book'&&id==='books'){S.book=false;renderInv();return say('You put the book back. Then you remember you need it.')}
       if(it==='book'&&id==='bin')return say('Theory is never trash. Usually.');
       if(it==='mug'&&id==='desk'){S.mug='desk';renderInv();return say('You put the mug back on the desk.')}
-      return say('That doesn\'t work.'+nudge());
+      sfx('nope');return say('That doesn\'t work.'+nudge());
     }
     var R={
       look:{
@@ -919,16 +915,16 @@ html[data-mode="retro"] nav{margin-left:auto}
         chair:'A standard-issue office chair. It has seen many deadlines.',
         desk:'An L-shaped desk, mostly claimed by the pothos.'},
       pick:{
-        mug:function(){S.mug='inv';award('mug',5);renderInv();return 'You take the coffee mug.'},
-        books:function(){if(S.book)return 'You already took the useful one.';S.book=true;award('book',5);renderInv();return 'You pull out a dog-eared theory book.'},
+        mug:function(){S.mug='inv';award('mug',5);step('mug_taken');renderInv();return 'You take the coffee mug.'},
+        books:function(){if(S.book)return 'You already took the useful one.';S.book=true;award('book',5);step('book_taken');renderInv();return 'You pull out a dog-eared theory book.'},
         phone:function(){return 'You lift the receiver. '+phoneLines[0]+' You put it down.'},
         pothos:'It has grown into the shelf. It\'s staying.',plants:'They\'re happy on the sill.',
-        figurine:'It stays where it can keep watch.',umbrella:function(){S.has.umbrella=true;renderInv();return SEASON==='autumn'?'You take the umbrella. Better safe than soaked.':'You take the umbrella. Still wet.'},
-        shades:function(){S.has.shades=true;renderInv();return 'You take the sunglasses.'},sign:'Leave it up a little longer. The year is still new.',hanukkiah:'Better not. The candles are lit.',tree:'It\'s happy on the shelf.',crescent:'It stays on the shelf, twinkling.',papers:'You\'ve carried enough peer reviews for one lifetime.',
+        figurine:'It stays where it can keep watch.',umbrella:function(){S.has.umbrella=true;step('umbrella_taken');renderInv();return SEASON==='autumn'?'You take the umbrella. Better safe than soaked.':'You take the umbrella. Still wet.'},
+        shades:function(){S.has.shades=true;step('sunglasses_taken');renderInv();return 'You take the sunglasses.'},sign:'Leave it up a little longer. The year is still new.',hanukkiah:'Better not. The candles are lit.',tree:'It\'s happy on the shelf.',crescent:'It stays on the shelf, twinkling.',papers:'You\'ve carried enough peer reviews for one lifetime.',
         board:function(){if(S.found.silicon)return 'The postcard is back on the board. You\'ve read enough.';if(S.has.postcard)return 'You already have the postcard.';
-          S.has.postcard=true;renderInv();return 'You take down the Silicon Valley postcard. There\'s tiny writing on the back, too faint to read.'},_:'You can\'t pick that up.'},
+          S.has.postcard=true;step('postcard_taken');renderInv();return 'You take down the Silicon Valley postcard. There\'s tiny writing on the back, too faint to read.'},_:'You can\'t pick that up.'},
       use:{
-        computer:function(){if(S.on)return R.look.computer;S.on=true;award('on',5);return 'The screen flickers to life: REVISE & RESUBMIT. Reviewer 2 wants "more theory".'},
+        computer:function(){if(S.on)return R.look.computer;S.on=true;award('on',5);step('computer_on');return 'The screen flickers to life: REVISE & RESUBMIT. Reviewer 2 wants "more theory".'},
         chair:'Sit or stand? You hesitate. Who gets to choose?',
         umbrella:'Opening an umbrella indoors? Reviewer 2 is bad luck enough.',
         light:'The switch is by the door. The lights stay on, like the deadline.',
@@ -939,16 +935,24 @@ html[data-mode="retro"] nav{margin-left:auto}
           spring:'You open it a crack. A breeze smells of blossoms. You close it again, reluctantly.',
           summer:'You open it a crack. Hot, humid air rolls in. You close it again, fast.'}[SEASON]||'You open it a crack. Rain blows in. You close it again.',
         drawers:function(){if(S.drawer)return 'They\'re already open. The printouts inside look oddly personal.';
-          S.drawer=true;S.has.screwdriver=true;renderInv();return 'You open the drawers. Under a pile of old printouts lies a tiny screwdriver. You take it.'},
+          S.drawer=true;S.has.screwdriver=true;step('screwdriver_found');renderInv();return 'You open the drawers. Under a pile of old printouts lies a tiny screwdriver. You take it.'},
         phone:'It\'s screwed shut. Literally.',
         computer:'Opening it would void the warranty.',umbrella:'Opening an umbrella indoors? Reviewer 2 is bad luck enough.',_:'It doesn\'t open.'},
       talk:{
         phone:function(){var l=phoneLines[S.talk%phoneLines.length];S.talk++;return l},
         pothos:'The pothos listens politely. So do the billions of microbes in its soil.',
         plants:'The rosemary smells encouraging.',
-        figurine:function(){S.fails=0;return hint()},
+        figurine:function(){S.fails=0;var h=hint();track('game_hint',{moves:S.moves,hint:h.replace(/^The figurine whispers: "/,'').slice(0,40)});return h},
         computer:'You plead with Reviewer 2. Reviewer 2 is unmoved.',_:'It doesn\'t answer.'},
-      walk:{_:''}
+      // walking up to something gives a closer look, and sometimes a nudge in the right direction
+      walk:{
+        window:'You walk over to the window and stretch your legs. A good spot for thinking about the next revision.',
+        board:function(){return S.found.silicon?'You walk up to the pin board. The postcard is back in its place.':'You walk up to the pin board. One postcard is from Silicon Valley. There\'s tiny writing on its back.'},
+        drawers:function(){return S.drawer?'You walk over to the drawers. The printouts are still inside, waiting.':'You walk over to the drawers. One of them isn\'t quite shut.'},
+        computer:function(){return S.on?'You lean in toward the screen. Reviewer 2 is still waiting.':'You walk up to the computer. A tiny light blinks on the power button.'},
+        figurine:'You step up to the shelf. The figurine seems to want a word.',
+        chair:'You sit down for a moment. The chair creaks in solidarity.',
+        _:function(){return 'You walk over to the '+spot.name+'.'}}
     };
     var r=R[v][id]!==undefined?R[v][id]:R[v]._;
     if(typeof r==='function')r=r();
@@ -977,8 +981,7 @@ html[data-mode="retro"] nav{margin-left:auto}
   restore(saved);
   // animate only while the scene is on screen
   var onScreen=true;
-  if('IntersectionObserver' in window)new IntersectionObserver(function(es){onScreen=es[0].isIntersecting;
-    if(onScreen&&!flashed){flashed=true;flashUntil=t+60}}).observe(cv);
+  if('IntersectionObserver' in window)new IntersectionObserver(function(es){onScreen=es[0].isIntersecting}).observe(cv);
   setInterval(function(){if(onScreen&&document.documentElement.getAttribute('data-mode')==='retro')draw()},1000/30);
   draw();
 })();
@@ -1039,6 +1042,11 @@ html[data-mode="retro"] nav{margin-left:auto}
     AC.resume();nextT=AC.currentTime+0.05;step=0;timer=setInterval(tick,25);playing=true;ui();
   }
   function stop(){clearInterval(timer);playing=false;ui()}
+  // short sound effects for the game, heard only while the music is on
+  var FX={pick:[[84,0.06],[91,0.1]],secret:[[76,0.07],[81,0.07],[84,0.07],[88,0.18]],
+    win:[[72,0.1],[76,0.1],[79,0.1],[84,0.12],[79,0.08],[84,0.35]],nope:[[45,0.12],[44,0.2]]};
+  window.dkSfx=function(k){if(!playing||!AC||!FX[k])return;var t=AC.currentTime+0.02;
+    FX[k].forEach(function(n){tone(n[0],t,n[1],k==='nope'?'sawtooth':'square',0.07);t+=n[1]})};
   function ui(){
     btns[0].textContent='♪ Music: '+(playing?'on':'off');btns[1].textContent='♪ '+(playing?'On':'Off');
     btns.forEach(function(b){b.setAttribute('aria-pressed',playing)});foot.textContent='Sound: '+(playing?'on':'off');
