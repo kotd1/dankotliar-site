@@ -511,13 +511,23 @@ html[data-mode="retro"] nav{margin-left:auto}
     'Just a dial tone. Even that feels monitored.'];
 
   function reset(){
-    S={verb:'look',item:null,on:false,mug:'desk',drank:false,book:false,won:false,score:0,awarded:{},talk:0,
+    S={verb:'look',item:null,on:false,mug:'desk',drank:false,book:false,won:false,score:0,awarded:{},talk:0,fails:0,
        dan:{x:160,tx:160,face:1,step:0},pending:null};
     say('Pick a verb, then click something in the office.');
     setVerb('look'); renderInv(); updScore();
   }
   function say(t,html){html?msgEl.innerHTML=t:msgEl.textContent=t}
-  function award(k,n){if(!S.awarded[k]){S.awarded[k]=1;S.score+=n;updScore()}}
+  function award(k,n){if(!S.awarded[k]){S.awarded[k]=1;S.score+=n;S.fails=0;updScore()}}
+  // the figurine always knows the next step
+  function hint(){
+    if(S.won)return 'The figurine looks quietly pleased. Algorithms love a happy ending.';
+    var h=!S.on?'Start with the computer. It has been asleep since the last deadline.'
+      :!S.drank?(S.mug==='inv'?'Carrying coffee is not the same as drinking it. Use it from your inventory.':'You can\'t face Reviewer 2 on an empty brain. There\'s coffee on the desk.')
+      :!S.book?'Reviewer 2 wants more theory. The shelf has plenty.'
+      :'You have the theory. Now use the book with the computer.';
+    return 'The figurine whispers: "'+h+'"';
+  }
+  var NUDGE=' Stuck? The figurine on the shelf seems to know things.';
   function updScore(){var t='Score: '+S.score+' of 30';document.getElementById('scoreTop').textContent=t;document.getElementById('scoreFoot').textContent=t}
 
   /* ---------- static background (drawn once) ---------- */
@@ -729,6 +739,8 @@ html[data-mode="retro"] nav{margin-left:auto}
     if(S.verb==='talk'){say('Talking to your stuff. The deadline is getting to you.');return}
     say('Nothing happens.');
   }
+  // after a few dead ends in a row, point to the figurine
+  function nudge(){return ++S.fails%3?'':NUDGE}
   function act(spot){
     var id=spot.id, v=S.verb;
     if(S.item){var it=S.item;S.item=null;renderInv();sentence();
@@ -744,7 +756,7 @@ html[data-mode="retro"] nav{margin-left:auto}
       if(it==='book'&&id==='books'){S.book=false;renderInv();return say('You put the book back. Then you remember you need it.')}
       if(it==='book'&&id==='bin')return say('Theory is never trash. Usually.');
       if(it==='mug'&&id==='desk'){S.mug='desk';renderInv();return say('You put the mug back on the desk.')}
-      return say('That doesn\'t work.');
+      return say('That doesn\'t work.'+nudge());
     }
     var R={
       look:{
@@ -790,12 +802,13 @@ html[data-mode="retro"] nav{margin-left:auto}
         phone:function(){var l=phoneLines[S.talk%phoneLines.length];S.talk++;return l},
         pothos:'The pothos listens politely. So do the billions of microbes in its soil.',
         plants:'The rosemary smells encouraging.',
-        figurine:'It says nothing, but it\'s clearly on your side.',
+        figurine:function(){S.fails=0;return hint()},
         computer:'You plead with Reviewer 2. Reviewer 2 is unmoved.',_:'It doesn\'t answer.'},
       walk:{_:''}
     };
     var r=R[v][id]!==undefined?R[v][id]:R[v]._;
     if(typeof r==='function')r=r();
+    else if(r&&r===R[v]._)r+=nudge();
     if(r)say(r,/</.test(r));
   }
   function toScene(e){var b=cv.getBoundingClientRect();return{x:(e.clientX-b.left)*320/b.width,y:(e.clientY-b.top)*144/b.height}}
