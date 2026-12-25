@@ -129,7 +129,6 @@ details.more summary{cursor:pointer;color:var(--accent);font-weight:500;margin-t
 .updates{list-style:none;margin:0;padding:0}
 .updates li{display:grid;grid-template-columns:110px 1fr;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
 .updates time{color:var(--muted);font-size:14px;padding-top:2px}
-.updates li.feature{background:var(--accent-soft);border-radius:var(--radius);padding:14px 16px;border:0;margin-bottom:8px}
 footer{padding:32px 0 48px;color:var(--muted);font-size:14px;border-top:1px solid var(--line)}
 #game{display:none}
 
@@ -206,7 +205,6 @@ html[data-mode="retro"] .course .meta span{border-radius:0;background:var(--ega-
 html[data-mode="retro"] .course p{color:var(--ega-white);font-size:20px}
 html[data-mode="retro"] .updates li{border-bottom:1px dashed var(--ega-lgray)}
 html[data-mode="retro"] .updates time{color:var(--ega-magenta);font-size:20px}
-html[data-mode="retro"] .updates li.feature{background:var(--ega-yellow);border:2px solid #000}
 html[data-mode="retro"] footer{border:0;color:var(--ega-white);font-size:20px}
 
 /* ---------- the mini adventure ---------- */
@@ -440,17 +438,22 @@ html[data-mode="retro"] nav{margin-left:auto}
   <section id="updates">
     <h2><span class="pro">Updates</span><span class="retro">NEWS.TXT</span></h2>
     <ul class="updates">
-      <li class="feature"><time datetime="2026-12-15">Due 15 Dec 2026</time>
+      <li><time datetime="2026-12-15">Due 15 Dec 2026</time>
         <div><strong>My department is hiring.</strong> The Department of Sociology at the University of Haifa invites applications for a tenure-track position, in any field and at any rank, conditional on winning a diversity fellowship from the Planning and Budgeting Committee (VATAT), with the position starting in fall 2027. Applications are due December 15, 2026. <a href="haifa-sociology-position-2026.pdf" target="_blank" rel="noopener">Call for applications (PDF, Hebrew)</a></div></li>
       <li><time datetime="2027-01-20">20 Jan 2027</time>
         <div>An event marking the retirement of <strong>Prof. Ilan Talmud</strong>, Wednesday, January 20, 2027, 09:30–14:45, Mitzpor Rabin, University of Haifa. <a href="/talmud">Program and registration (Hebrew)</a></div></li>
+    </ul>
+    <details class="more">
+      <summary><span class="pro">Earlier updates</span><span class="retro">▸ MORE.EXE (earlier updates)</span></summary>
+      <ul class="updates">
       <li><time datetime="2026-10-26">26 Oct 2026</time>
         <div><strong>Chronic Crisis</strong>, an international conference in sociology and anthropology we convened in Tel Aviv, a day before the national elections, asking what happens to a society when emergency becomes routine. <a href="https://www.mind-il.org/conference/6a303484a90316da446a78bb" target="_blank" rel="noopener">Conference program</a></div></li>
       <li><time datetime="2025-08">Aug 2025</time>
         <div><a href="https://docs.google.com/forms/d/e/1FAIpQLSeGKzckUcbCzYzJp3pnQRKKGEQAudRc6TvVg61QVWCOOt9FFQ/viewform" target="_blank" rel="noopener">An anti-war petition</a>, signed by faculty and students at the University of Haifa, published in Haaretz.</div></li>
       <li><time datetime="2025-07">Jul 2025</time>
         <div><a href="https://israel-sociology.org.il/wp-content/uploads/2025/08/A-Statement-by-sociologists-and-anthropologists.pdf" target="_blank" rel="noopener">A statement by Israeli sociologists and anthropologists</a> regarding the war in Gaza.</div></li>
-    </ul>
+      </ul>
+    </details>
   </section>
 
   <section id="contact">
