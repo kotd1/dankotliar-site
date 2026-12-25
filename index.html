@@ -756,19 +756,12 @@ html[data-mode="retro"] nav{margin-left:auto}
     // coffee mug
     if(S.mug==='desk'){rect(122,74,7,6,'#FFFFFF');rect(129,75,2,3,'#FFFFFF');rect(123,75,5,1,'#552A00');
       if(!S.drank&&(t>>3)%2){rect(124,70,1,2,'#B0B0B0');rect(127,68,1,3,'#B0B0B0')}}
-    // a brief flash of what can be clicked when the game first comes into view (with a mouse only)
-    if(t<flashUntil&&(t>>3)%2)spots.forEach(function(s){if(s.w<=60&&(!s.show||s.show()))corners(s)});
     // Dan
     var d=S.dan, moving=Math.abs(d.tx-d.x)>1;
     if(moving){d.face=d.tx>d.x?1:-1;d.x+=d.face*2;d.step++}
     else if(S.pending){var p=S.pending;S.pending=null;p()}
     drawDan(d.x|0,139,moving?((d.step>>3)%2?1:-1):0,d.face);
   }
-  // yellow corner marks around a spot
-  function corners(s){var x=s.x,y=s.y,w=s.w,h=s.h,c='#FFFF55';
-    rect(x,y,3,1,c);rect(x,y,1,3,c);rect(x+w-3,y,3,1,c);rect(x+w-1,y,1,3,c);
-    rect(x,y+h-1,3,1,c);rect(x,y+h-3,1,3,c);rect(x+w-3,y+h-1,3,1,c);rect(x+w-1,y+h-3,1,3,c)}
-  var flashUntil=0,flashed=!(window.matchMedia&&matchMedia('(hover:hover)').matches);
   var DAN=[
     "....HHHHHH....","...HHHHHHHH...","..HHhHHHHHHH..","..HSSSSSSSSH..","..HSkkSSkkSH..",
     "..sSWESSWESs..","...SSSsSSSS...","...SSSssSSS...","...SSSSSSSS...","....SmmmmS....",".....sSSs.....","...BBWWWBB....","..BBBBWBBBB...",".BBBBBBBBBBB..",".BBBBBBBBBBB..",
@@ -988,8 +981,7 @@ html[data-mode="retro"] nav{margin-left:auto}
   restore(saved);
   // animate only while the scene is on screen
   var onScreen=true;
-  if('IntersectionObserver' in window)new IntersectionObserver(function(es){onScreen=es[0].isIntersecting;
-    if(onScreen&&!flashed){flashed=true;flashUntil=t+60}}).observe(cv);
+  if('IntersectionObserver' in window)new IntersectionObserver(function(es){onScreen=es[0].isIntersecting}).observe(cv);
   setInterval(function(){if(onScreen&&document.documentElement.getAttribute('data-mode')==='retro')draw()},1000/30);
   draw();
 })();
