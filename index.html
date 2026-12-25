@@ -53,7 +53,11 @@
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=Silkscreen&family=VT323&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<script>
+  // Play-mode fonts load only when Play mode is used
+  function loadRetroFonts(){if(document.getElementById('retroFonts'))return;var l=document.createElement('link');l.id='retroFonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap';document.head.appendChild(l)}
+</script>
 <style>
 /* =========================================================
    PROFESSIONAL MODE (default)
@@ -491,9 +495,11 @@ html[data-mode="retro"] .hdrmusic{margin-left:0}
 /* ---------- mode switch ---------- */
 (function(){
   var root=document.documentElement, btn=document.getElementById('modeSwitch');
-  function set(m){root.setAttribute('data-mode',m);btn.setAttribute('aria-pressed',m==='retro');try{localStorage.setItem('dk-mode',m)}catch(e){}}
+  function set(m){if(m==='retro')loadRetroFonts();root.setAttribute('data-mode',m);btn.setAttribute('aria-pressed',m==='retro');try{localStorage.setItem('dk-mode',m)}catch(e){}}
   try{var s=localStorage.getItem('dk-mode');if(s==='retro'||s==='pro')set(s)}catch(e){}
   btn.addEventListener('click',function(){set(root.getAttribute('data-mode')==='retro'?'pro':'retro')});
+  // start fetching the Play-mode fonts as soon as a visitor reaches for the switch
+  btn.addEventListener('pointerenter',loadRetroFonts);btn.addEventListener('focus',loadRetroFonts);
   // Konami code easter egg
   var seq=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'],i=0;
   addEventListener('keydown',function(e){i=(e.key===seq[i])?i+1:(e.key===seq[0]?1:0);if(i===seq.length){i=0;btn.click()}});
