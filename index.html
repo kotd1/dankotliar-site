@@ -514,6 +514,23 @@ html[data-mode="retro"] nav{margin-left:auto}
 /* ---------- ADVENTURE.EXE: a tiny point-and-click game set in Room 7014 ---------- */
 (function(){
   var cv=document.getElementById('scene'), ctx=cv.getContext('2d');
+  // the season and time of day, by the clock in Haifa; ?season=holiday|newyear|winter|spring|summer|autumn and ?time=day|night preview them
+  var SEASON,NIGHT,NEWYEAR;
+  (function(){
+    var p={};
+    try{new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Jerusalem',year:'numeric',month:'numeric',day:'numeric',hour:'numeric',hourCycle:'h23'})
+      .formatToParts(new Date()).forEach(function(x){p[x.type]=+x.value})}
+    catch(e){var n=new Date();p={year:n.getFullYear(),month:n.getMonth()+1,day:n.getDate(),hour:n.getHours()}}
+    var m=p.month,d=p.day,h=p.hour,md=m*100+d;
+    // the Holiday of Holidays until the evening of 30 December, then New Year until 7 January, then the calendar seasons
+    SEASON=m===12&&(d<30||d===30&&h<18)?'holiday':m===12||md<=107?'newyear':md<=320?'winter':md<=620?'spring':md<=922?'summer':md<=1130?'autumn':'winter';
+    NEWYEAR=m===12?p.year+1:p.year;
+    NIGHT=h<6||h>=({summer:20,spring:19,autumn:18}[SEASON]||17);
+    var q=new URLSearchParams(location.search),qs=q.get('season'),qt=q.get('time');
+    if(/^(holiday|newyear|winter|spring|summer|autumn)$/.test(qs))SEASON=qs;
+    if(qt==='day'||qt==='night')NIGHT=qt==='night';
+  })();
+  var RAINY=SEASON!=='spring'&&SEASON!=='summer';
   var sentenceEl=document.getElementById('sentence'), msgEl=document.getElementById('msg');
   var invEl=document.getElementById('inv'), verbsEl=document.getElementById('verbs');
   var VERB={look:'Look at',pick:'Pick up',use:'Use',open:'Open',talk:'Talk to',walk:'Walk to'};
@@ -559,7 +576,10 @@ html[data-mode="retro"] nav{margin-left:auto}
     {k:'pegasus',t:'Keeping Pegasus on the Wing',u:'https://www.tandfonline.com/doi/full/10.1080/1369118X.2023.2245873',hint:'The phone has been listening all along. You\'ll need a tool to open it up.'},
     {k:'silicon',t:'Silicon Valley Revisited',u:'https://journals.sagepub.com/doi/10.1177/14614448251342575',hint:'One postcard on the board came from very far away. It\'s hard to read in this light.'},
     {k:'microbe',t:'Commodifying the Microbial Self',u:'https://www.nature.com/articles/s41599-024-04209-5',hint:'An empty mug could hold more than coffee. The plants might agree.'},
-    {k:'clouds',t:'Migrating the State into Corporate Clouds',u:'https://www.tandfonline.com/doi/full/10.1080/1369118X.2024.2343816',hint:'The clouds look different from up close. You\'ll need some protection from the rain.'}];
+    {k:'clouds',t:'Migrating the State into Corporate Clouds',u:'https://www.tandfonline.com/doi/full/10.1080/1369118X.2024.2343816',hint:'The clouds look different from up close. You\'ll need some protection from the '+(RAINY?'rain.':'sun.')}];
+  // texts that change with the season
+  var UMBRELLA=SEASON==='autumn'?'An umbrella, just in case. Autumn in Haifa can\'t make up its mind.':'A wet umbrella. Winter has arrived on the Carmel.';
+  var SHADES='Sunglasses. In Haifa, they\'re part of the dress code.';
   function secret(k,text){
     var x=SECRETS.filter(function(x){return x.k===k})[0],first=!S.found[k];
     if(first){S.found[k]=1;award('s_'+k,5);track('game_secret',{secret:k});
@@ -593,14 +613,30 @@ html[data-mode="retro"] nav{margin-left:auto}
     r(128,15,48,14,'#D8D8D0');for(y=16;y<29;y+=2)r(128,y,48,1,'#A8A8A0');
     r(131,29,42,5,'#707070');for(y=30;y<34;y+=2)r(131,y,42,1,'#5A5A5A');
     r(131,33,42,48,'#0B7A6A');
-    r(134,36,36,20,'#9CA8B5');r(134,36,36,6,'#7E8A98');
-    r(134,47,36,4,'#7FA890');r(134,49,36,3,'#5E9070');
-    for(i=0;i<60;i++)r(134+rnd()*34|0,51+rnd()*5|0,3,2,['#2F8A2F','#3FA040','#256F25'][i%3]);
+    // the view changes with the season and the hour: green in winter, blooming in spring, dry in summer, dark at night
+    var N=NIGHT,dry=SEASON==='summer',fall=SEASON==='autumn';
+    var sky=N?['#1A2244','#111836']:{spring:['#8EC8F0','#6FB4E8'],summer:['#C4DCEA','#A8CCE6'],autumn:['#A8B8C8','#90A2B4'],newyear:['#8C9AAC','#748296']}[SEASON]||['#9CA8B5','#7E8A98'];
+    r(134,36,36,20,sky[0]);r(134,36,36,6,sky[1]);
+    var hill=N?['#22382C','#1A2E22']:dry?['#B0A878','#948C5C']:fall?['#94A47C','#78905E']:['#7FA890','#5E9070'];
+    r(134,47,36,4,hill[0]);r(134,49,36,3,hill[1]);
+    var trees=N?['#16301C','#1E3A22','#122818']:dry?['#6A7A3A','#7E8A44','#56662E']:['#2F8A2F','#3FA040','#256F25'];
+    for(i=0;i<60;i++)r(134+rnd()*34|0,51+rnd()*5|0,3,2,trees[i%3]);
     r(131,56,42,3,'#0B7A6A');
-    r(134,59,36,19,'#3A8A3A');
-    for(i=0;i<140;i++)r(134+rnd()*34|0,59+rnd()*18|0,3,2,['#2A7A2A','#55AA44','#3F9A3F','#1F661F'][i%4]);
-    // winter: heavy rain clouds (the Carmel stays green)
-    r(134,36,36,4,'#6E7884');r(136,39,13,3,'#808A96');r(154,38,14,3,'#747E8A');r(140,42,8,2,'#8C96A2');r(158,41,8,2,'#848E9A');
+    r(134,59,36,19,N?'#16301C':dry?'#7A8040':'#3A8A3A');
+    var slope=N?['#142A18','#1C3420','#10241A','#183020']:dry?['#6A7A3A','#8A8A4A','#5A6A30','#9A9050']:fall?['#4A7A34','#7A9A44','#5A8A3A','#3A6A2A']:['#2A7A2A','#55AA44','#3F9A3F','#1F661F'];
+    for(i=0;i<140;i++)r(134+rnd()*34|0,59+rnd()*18|0,3,2,slope[i%4]);
+    // extras use their own random numbers, so the rest of the room stays put
+    var seed2=31;function rnd2(){seed2=(seed2*16807)%2147483647;return seed2/2147483647}
+    if(SEASON==='spring'&&!N)for(i=0;i<40;i++)r(134+rnd2()*35|0,59+rnd2()*18|0,1,1,['#FF77AA','#FFFF55','#CC88FF','#FFFFFF'][i%4]);
+    if(N){for(i=0;i<34;i++)r(134+rnd2()*35|0,52+rnd2()*26|0,1,1,['#FFD866','#FFF2B0','#FFB84A'][i%3]);
+      if(!RAINY||SEASON==='newyear')for(i=0;i<10;i++)r(134+rnd2()*35|0,36+rnd2()*10|0,1,1,'#E8E8FF');
+      if(!RAINY){r(162,38,4,4,'#F4F0D0');r(161,39,1,2,'#F4F0D0');r(166,39,1,2,'#F4F0D0')}}
+    function cl(c){return N?'#2C344C':c}
+    if(SEASON==='winter'||SEASON==='holiday'){  // heavy rain clouds (the Carmel stays green)
+      r(134,36,36,4,cl('#6E7884'));r(136,39,13,3,cl('#808A96'));r(154,38,14,3,cl('#747E8A'));r(140,42,8,2,cl('#8C96A2'));r(158,41,8,2,cl('#848E9A'))}
+    else if(fall||SEASON==='newyear'){r(136,38,12,3,cl('#B4BEC8'));r(154,40,12,3,cl('#A8B2BC'));r(142,43,8,2,cl('#BCC6D0'))}
+    else if(!N&&SEASON==='spring'){r(137,39,8,2,'#FFFFFF');r(138,38,5,1,'#FFFFFF');r(156,41,9,2,'#F4F8FF');r(158,40,4,1,'#F4F8FF')}
+    else if(!N)r(157,40,7,1,'#E8F0F6');
     r(150,36,3,20,'#0B7A6A');
     // wall shelves (left) with metal uprights
     r(8,18,2,64,'#9A9A96');r(50,18,2,64,'#9A9A96');
@@ -669,17 +705,29 @@ html[data-mode="retro"] nav{margin-left:auto}
     else rect(60,58,30,16,'#1E1E2A');
     // phone light, always blinking
     if((t>>4)%2)rect(39,75,2,1,'#FF5555');
-    // winter rain on the window, with the occasional lightning flash
-    var fl=t%260;
-    if(fl<3||(fl>5&&fl<8)){rect(134,36,16,20,'#EEF2FF');rect(153,36,17,20,'#EEF2FF');
+    // weather on the window: winter rain with the occasional lightning flash, autumn showers, New Year fireworks
+    var storm=SEASON==='winter'||SEASON==='holiday',fl=t%260;
+    if(storm&&(fl<3||(fl>5&&fl<8))){rect(134,36,16,20,'#EEF2FF');rect(153,36,17,20,'#EEF2FF');
       rect(160,37,1,4,'#FFFF55');rect(159,41,1,3,'#FFFF55');rect(160,44,1,4,'#FFFF55');rect(158,48,1,3,'#FFFF55')}
-    for(var k=0;k<16;k++){var rx=134+((k*37+t*0.6)%36|0), ry=36+((k*23+t*3)%42|0);
+    if(storm||(SEASON==='autumn'&&t%900<300))for(var k=0;k<(storm?16:7);k++){var rx=134+((k*37+t*0.6)%36|0), ry=36+((k*23+t*3)%42|0);
       if(ry>54&&ry<60)continue; if(rx>=150&&rx<=152)continue; rect(rx,ry,1,3,'#D4DEE8')}
-    // a closed umbrella leaning against the desk, until it's taken
-    if(!S.has.umbrella){for(var u=0;u<22;u++)rect(185+(u/6|0),99+u,2,1,'#AA0000');rect(186,100,3,8,'#AA0000');rect(187,121,1,2,'#333');
+    if(SEASON==='newyear')for(var fw=0;fw<2;fw++){var a=(t+fw*45)%90,n=(t+fw*45)/90|0;
+      if(a<30){var fx=138+(n*13+fw*9)%28,fy=40+(n*7+fw*3)%10,fr=a/4|0,fc=['#FF5555','#FFFF55','#55FFFF','#FF55FF'][(n+fw)%4];
+        [[1,0],[-1,0],[0,1],[0,-1],[1,1],[-1,1],[1,-1],[-1,-1]].forEach(function(v){var x=fx+v[0]*fr,y=fy+v[1]*fr;
+          if(x>=134&&x<170&&y>=36&&y<56&&(x<150||x>152))rect(x,y,1,1,a<24?fc:'#AA8899')})}}
+    // sunglasses on the stack of papers in spring and summer
+    if(!RAINY&&!S.has.shades){rect(221,67,1,1,'#111');rect(222,68,4,2,'#111');rect(226,68,1,1,'#111');rect(227,68,4,2,'#111');rect(231,67,1,1,'#111');
+      rect(223,68,1,1,'#7777AA');rect(228,68,1,1,'#7777AA')}
+    // a New Year sign, with confetti on the desk
+    if(SEASON==='newyear'){var DG={0:'111101101101111',1:'010110010010111',2:'111001111100111',3:'111001111001111',4:'101101111001001',5:'111100111001111',6:'111100111101111',7:'111001001001001',8:'111101111101111',9:'111101111001111'};
+      rect(239,65,21,12,'#C9A227');rect(240,66,19,10,'#1A1A1A');rect(248,77,5,3,'#C9A227');
+      String(NEWYEAR).split('').forEach(function(ch,i){var bits=DG[ch];for(var b=0;b<15;b++)if(bits[b]==='1')rect(242+i*4+b%3,68+(b/3|0),1,1,(t>>4)%2&&i===3?'#FFFFFF':'#FFD040')});
+      [[228,79,'#FF5555'],[232,78,'#55FFFF'],[236,79,'#FFFF55'],[262,78,'#FF55FF'],[257,79,'#55FF55'],[226,78,'#FFFF55']].forEach(function(c){rect(c[0],c[1],1,1,c[2])})}
+    // a closed umbrella leaning against the desk in the rainy months, until it's taken
+    if(RAINY&&!S.has.umbrella){for(var u=0;u<22;u++)rect(185+(u/6|0),99+u,2,1,'#AA0000');rect(186,100,3,8,'#AA0000');rect(187,121,1,2,'#333');
       rect(184,96,1,3,'#222');rect(185,95,3,1,'#222');rect(188,96,1,2,'#222')}
     // the Holiday of Holidays: a hanukkiah, a small tree and a crescent with a star
-    var G='#C9A227';
+    if(SEASON==='holiday'){var G='#C9A227';
     rect(248,78,7,2,G);rect(251,72,1,6,G);
     for(var c=0;c<9;c++){var cx=243+c*2,top=(c===4?65:67);
       rect(cx,71,1,1,G);rect(cx,top+1,1,71-top-1,'#FFFFFF');
@@ -690,7 +738,7 @@ html[data-mode="retro"] nav{margin-left:auto}
     ['.XXX','XX..','X...','X...','X...','XX..','.XXX'].forEach(function(row,ri){for(var ci=0;ci<4;ci++)if(row[ci]==='X')rect(43+ci,56+ri,1,1,'#F0C24A')});
     rect(42,57,1,5,'#F0C24A');rect(43,64,5,2,'#8A6A1A');
     var tw=(t>>3)%4;rect(51,59,1,1,'#FFF6B0');
-    if(tw){rect(50,59,3,1,'#FFE07A');rect(51,58,1,3,'#FFE07A')} if(tw===2){rect(49,59,5,1,'#FFE07A');rect(51,57,1,5,'#FFE07A');rect(51,59,1,1,'#FFFFFF')}
+    if(tw){rect(50,59,3,1,'#FFE07A');rect(51,58,1,3,'#FFE07A')} if(tw===2){rect(49,59,5,1,'#FFE07A');rect(51,57,1,5,'#FFE07A');rect(51,59,1,1,'#FFFFFF')}}
     // coffee mug
     if(S.mug==='desk'){rect(122,74,7,6,'#FFFFFF');rect(129,75,2,3,'#FFFFFF');rect(123,75,5,1,'#552A00');
       if(!S.drank&&(t>>3)%2){rect(124,70,1,2,'#B0B0B0');rect(127,68,1,3,'#B0B0B0')}}
@@ -728,6 +776,7 @@ html[data-mode="retro"] nav{margin-left:auto}
   /* ---------- hotspots ---------- */
   var spots=[
     {id:'mug',name:'coffee mug',x:120,y:67,w:12,h:14,show:function(){return S.mug==='desk'}},
+    {id:'shades',name:'sunglasses',x:219,y:64,w:15,h:7,show:function(){return !RAINY&&!S.has.shades}},
     {id:'phone',name:'desk phone',x:26,y:70,w:18,h:11},
     {id:'figurine',name:'figurine',x:38,y:36,w:10,h:12},
     {id:'books',name:'books',x:10,y:52,w:32,h:14},
@@ -735,14 +784,15 @@ html[data-mode="retro"] nav{margin-left:auto}
     {id:'frame',name:'framed photo',x:99,y:56,w:23,h:25},
     {id:'plants',name:'little plants',x:174,y:66,w:34,h:15},
     {id:'papers',name:'stack of papers',x:212,y:68,w:30,h:13},
-    {id:'tree',name:'little tree',x:41,y:17,w:11,h:14},
-    {id:'crescent',name:'crescent and star',x:40,y:53,w:16,h:13},
+    {id:'tree',name:'little tree',x:41,y:17,w:11,h:14,show:function(){return SEASON==='holiday'}},
+    {id:'crescent',name:'crescent and star',x:40,y:53,w:16,h:13,show:function(){return SEASON==='holiday'}},
     {id:'pothos',name:'pothos',x:2,y:14,w:48,h:16},
-    {id:'hanukkiah',name:'hanukkiah',x:241,y:63,w:20,h:18},
+    {id:'hanukkiah',name:'hanukkiah',x:241,y:63,w:20,h:18,show:function(){return SEASON==='holiday'}},
+    {id:'sign',name:'New Year sign',x:238,y:64,w:23,h:16,show:function(){return SEASON==='newyear'}},
     {id:'light',name:'ceiling light',x:150,y:2,w:112,h:9},
     {id:'window',name:'window',x:128,y:15,w:48,h:65},
     {id:'board',name:'pin board',x:262,y:26,w:52,h:58},
-    {id:'umbrella',name:'umbrella',x:181,y:93,w:12,h:31,show:function(){return !S.has.umbrella}},
+    {id:'umbrella',name:'umbrella',x:181,y:93,w:12,h:31,show:function(){return RAINY&&!S.has.umbrella}},
     {id:'bin',name:'trash bin',x:194,y:96,w:20,h:27},
     {id:'drawers',name:'drawers',x:220,y:85,w:34,h:38},
     {id:'chair',name:'office chair',x:112,y:80,w:38,h:40},
@@ -760,7 +810,7 @@ html[data-mode="retro"] nav{margin-left:auto}
   /* ---------- interaction ---------- */
   function setVerb(v){S.verb=v;S.item=null;[].forEach.call(verbsEl.querySelectorAll('button'),function(b){b.setAttribute('aria-pressed',b.dataset.v===v)});renderInv();sentence()}
   function sentence(target){var s=S.item?('Use '+itemName(S.item)+' with'):VERB[S.verb];sentenceEl.textContent=s+(target?' '+target:'')}
-  var ITEMS={screwdriver:'screwdriver',umbrella:'umbrella',postcard:'postcard'};
+  var ITEMS={screwdriver:'screwdriver',umbrella:'umbrella',shades:'sunglasses',postcard:'postcard'};
   function itemName(k){return k==='mug'?(S.drank?'empty mug':'coffee mug'):k==='book'?'theory book':ITEMS[k]}
   function renderInv(){
     [].forEach.call(invEl.querySelectorAll('button'),function(b){b.remove()});
@@ -774,7 +824,7 @@ html[data-mode="retro"] nav{margin-left:auto}
     if(S.verb==='look'){say({mug:S.drank?'An empty mug. It held up its end of the deal.':'Lukewarm coffee. Still technically coffee.',
       book:'A dog-eared volume of social theory, heavily underlined.',
       screwdriver:'A tiny screwdriver. Perfect for small, nosy devices.',
-      umbrella:'A wet umbrella. Winter has arrived on the Carmel.',
+      umbrella:UMBRELLA,shades:SHADES,
       postcard:'"Greetings from Silicon Valley". The back is too faint to read in this light.'}[k]);return}
     if(S.verb==='use'){
       if(k==='mug'&&!S.drank){S.drank=true;award('drink',5);say('You drink the coffee. Your brain reaches academic operating temperature.');renderInv();return}
@@ -819,6 +869,7 @@ html[data-mode="retro"] nav{margin-left:auto}
       if(it==='screwdriver'&&id==='phone')return say(secret('pegasus','You unscrew the receiver. Inside, a tiny bug with wings blinks back at you. It has every legal permit it needs.'),true);
       if(it==='screwdriver'&&id==='computer')return say('Opening it would void the warranty.');
       if(it==='umbrella'&&id==='window')return say(secret('clouds','You open the window, hold the umbrella outside and look up. The clouds have logos on them. Somewhere above the Carmel, the state is quietly migrating into a corporate cloud.'),true);
+      if(it==='shades'&&id==='window')return say(secret('clouds',(NIGHT?'You put on the sunglasses and look up at the night sky. Very cool, very dark. Still, the few clouds over the city lights':'You put on the sunglasses and look up through the glare. The few clouds in the sky')+' have logos on them. Somewhere above the Carmel, the state is quietly migrating into a corporate cloud.'),true);
       if(it==='postcard'&&id==='light'){S.has.postcard=false;renderInv();return say(secret('silicon','You hold the postcard up to the light. On the back: "Wish you were here. Actually, we already are." You pin it back on the board.'),true)}
       if(it==='mug'&&id==='computer')return say('Never mix coffee and hardware.');
       if(it==='mug'&&S.drank&&(id==='pothos'||id==='plants'))return say(secret('microbe','You scoop a little soil into the empty mug. Billions of microbes, each one ready to be personalized.'),true);
@@ -840,13 +891,19 @@ html[data-mode="retro"] nav{margin-left:auto}
         papers:'Peer reviews, all due yesterday. One reviewer asks, again, about the ethics of it all.',
         pothos:'A pothos with ambitions. It is slowly colonizing the shelves, the desk and possibly the department.',
         light:'Fluorescent, buzzing, and a little overhyped.',
-        window:'Rain over the green hills of Mount Carmel. Somewhere beyond them, a data center hums.',
+        window:SEASON==='newyear'?'Fireworks over the Carmel. Somewhere beyond the hills, a data center hums through the countdown.'
+          :NIGHT?'The lights of Haifa glitter across the dark Carmel. Somewhere beyond them, a data center hums all night.'
+          :{spring:'The Carmel is in bloom. Somewhere beyond the hills, a data center hums.',
+            summer:'Hazy summer light over the Carmel. Somewhere beyond the hills, a data center hums, and stays cool.',
+            autumn:'The first clouds of autumn over the Carmel. Somewhere beyond them, a data center hums.'}[SEASON]
+          ||'Rain over the green hills of Mount Carmel. Somewhere beyond them, a data center hums.',
+        sign:'A small "'+NEWYEAR+'" sign, still glittering. New year, same Reviewer 2.',shades:SHADES,
         hanukkiah:'A hanukkiah, all candles lit. December in Haifa: the Holiday of Holidays.',
         tree:'A tiny Christmas tree, blinking politely. Down the hill, Wadi Nisnas is all lit up for the festival.',
         crescent:'A crescent and a twinkling star, for Ramadan. In Haifa, three holidays share one celebration.',
         board:'Postcards, including one that says "Greetings from Silicon Valley".',
         bin:'Rejected drafts. Sorry: "early versions".',
-        umbrella:'A wet umbrella. Winter has arrived on the Carmel.',
+        umbrella:UMBRELLA,
         drawers:function(){return S.drawer?secret('social','Old printouts of user clusters, each with a human name scribbled on it. One of the clusters is you.'):'Four drawers of institutional memory.'},
         chair:'A standard-issue office chair. It has seen many deadlines.',
         desk:'An L-shaped desk, mostly claimed by the pothos.'},
@@ -855,7 +912,8 @@ html[data-mode="retro"] nav{margin-left:auto}
         books:function(){if(S.book)return 'You already took the useful one.';S.book=true;award('book',5);renderInv();return 'You pull out a dog-eared theory book.'},
         phone:function(){return 'You lift the receiver. '+phoneLines[0]+' You put it down.'},
         pothos:'It has grown into the shelf. It\'s staying.',plants:'They\'re happy on the sill.',
-        figurine:'It stays where it can keep watch.',umbrella:function(){S.has.umbrella=true;renderInv();return 'You take the umbrella. Still wet.'},hanukkiah:'Better not. The candles are lit.',tree:'It\'s happy on the shelf.',crescent:'It stays on the shelf, twinkling.',papers:'You\'ve carried enough peer reviews for one lifetime.',
+        figurine:'It stays where it can keep watch.',umbrella:function(){S.has.umbrella=true;renderInv();return SEASON==='autumn'?'You take the umbrella. Better safe than soaked.':'You take the umbrella. Still wet.'},
+        shades:function(){S.has.shades=true;renderInv();return 'You take the sunglasses.'},sign:'Leave it up a little longer. The year is still new.',hanukkiah:'Better not. The candles are lit.',tree:'It\'s happy on the shelf.',crescent:'It stays on the shelf, twinkling.',papers:'You\'ve carried enough peer reviews for one lifetime.',
         board:function(){if(S.found.silicon)return 'The postcard is back on the board. You\'ve read enough.';if(S.has.postcard)return 'You already have the postcard.';
           S.has.postcard=true;renderInv();return 'You take down the Silicon Valley postcard. There\'s tiny writing on the back, too faint to read.'},_:'You can\'t pick that up.'},
       use:{
@@ -866,7 +924,9 @@ html[data-mode="retro"] nav{margin-left:auto}
         phone:function(){return R.talk.phone()},window:function(){return R.open.window},
         drawers:function(){return R.open.drawers()},_:'Nothing happens.'},
       open:{
-        window:'You open it a crack. Rain blows in. You close it again.',
+        window:{newyear:'You open it a crack. Cold air and distant cheering blow in. You close it again.',
+          spring:'You open it a crack. A breeze smells of blossoms. You close it again, reluctantly.',
+          summer:'You open it a crack. Hot, humid air rolls in. You close it again, fast.'}[SEASON]||'You open it a crack. Rain blows in. You close it again.',
         drawers:function(){if(S.drawer)return 'They\'re already open. The printouts inside look oddly personal.';
           S.drawer=true;S.has.screwdriver=true;renderInv();return 'You open the drawers. Under a pile of old printouts lies a tiny screwdriver. You take it.'},
         phone:'It\'s screwed shut. Literally.',
