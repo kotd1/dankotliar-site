@@ -227,6 +227,13 @@ html[data-mode="retro"] .msg a:hover{background:var(--ega-yellow);color:#000}
 .inv .label{color:var(--ega-lgray);font-size:18px}
 .restart{background:var(--ega-white);color:var(--ega-dgray);border-color:var(--ega-lgray);font-size:18px;margin-top:10px}
 .gamebtns{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0 0}
+.endcard{position:absolute;left:0;right:0;top:0;aspect-ratio:320/144;box-sizing:border-box;padding:6px;background:rgba(0,0,120,.9);color:var(--ega-white);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font:clamp(16px,4.2vw,22px)/1.15 var(--sans)}
+.endcard[hidden]{display:none}
+.endcard p{margin:0 0 2px}
+.endcard .endtitle{font:clamp(16px,4.6vw,26px) var(--serif);color:var(--ega-yellow);margin-bottom:6px}
+.endbtns{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;margin-top:8px}
+.endcard .restart{margin:0;font-size:clamp(14px,3.8vw,18px)}
+@media (max-width:400px){.endcard{padding:2px 4px;font-size:15px;line-height:1.05}.endcard .endtitle{font-size:15px;margin-bottom:3px}.endbtns{margin-top:4px;gap:4px}.endcard .restart{font-size:14px;padding:0 4px;border-width:1px}}
 #music[aria-pressed="true"]{background:var(--ega-lgreen);color:#000;border-color:#000}
 
 
@@ -366,6 +373,12 @@ html[data-mode="retro"] nav{margin-left:auto}
     <p class="quest"><b>Reviewer 2 demands revisions.</b> Get your paper accepted.</p>
     <div class="stage" id="stage">
       <canvas id="scene" width="320" height="144" role="img" aria-label="A pixel-art version of Dan's office: a tall green-framed window over wooded hills, an L-shaped wooden desk with a computer, a desk phone and a framed photo, wall shelves with a cascading pothos, a drawer unit, a trash bin and a pin board with postcards."></canvas>
+      <div class="endcard" id="endcard" role="dialog" aria-labelledby="endTitle" hidden>
+        <p class="endtitle" id="endTitle">PAPER ACCEPTED</p>
+        <p id="endScore"></p>
+        <p id="endLeft"></p>
+        <div class="endbtns"><button class="restart" type="button" data-end="keep">Keep exploring</button><button class="restart" type="button" data-end="share">Share</button><button class="restart" type="button" data-end="again">Play again</button></div>
+      </div>
       <div class="sentence" id="sentence">Look at</div>
       <div class="msg" id="msg" aria-live="polite">Pick a verb, then click something in the office.</div>
       <div class="ui">
@@ -513,6 +526,7 @@ html[data-mode="retro"] nav{margin-left:auto}
   function reset(){
     S={verb:'look',item:null,on:false,mug:'desk',drank:false,book:false,won:false,score:0,awarded:{},talk:0,fails:0,moves:0,found:{},
        dan:{x:160,tx:160,face:1,step:0},pending:null};
+    if(endEl)hideEnd();
     say('Pick a verb, then click something in the office.');
     setVerb('look'); renderInv(); updScore();
   }
@@ -525,7 +539,7 @@ html[data-mode="retro"] nav{margin-left:auto}
     if(!o||!o.moves)return;
     KEEP.forEach(function(k){if(o[k]!==undefined)S[k]=o[k]});
     renderInv();updScore();
-    if(S.won)say('Welcome back. Your paper is still accepted. '+ending(),true);
+    if(S.won)say('Welcome back. Your paper is still accepted.');
     else say('Welcome back. You pick up where you left off.');
   }
   function award(k,n){if(!S.awarded[k]){S.awarded[k]=1;S.score+=n;S.fails=0;updScore()}}
@@ -548,7 +562,8 @@ html[data-mode="retro"] nav{margin-left:auto}
     {k:'clouds',t:'Migrating the State into Corporate Clouds',u:'https://www.tandfonline.com/doi/full/10.1080/1369118X.2024.2343816',hint:'The window knows where the clouds are going. Open it.'}];
   function secret(k,text){
     var x=SECRETS.filter(function(x){return x.k===k})[0],first=!S.found[k];
-    if(first){S.found[k]=1;award('s_'+k,5);track('game_secret',{secret:k})}
+    if(first){S.found[k]=1;award('s_'+k,5);track('game_secret',{secret:k});
+      if(S.won&&SECRETS.every(function(x){return S.found[x.k]}))showEnd()}
     return text+'<br>📄 '+(first?'Research secret found: ':'')+'<a href="'+x.u+'" target="_blank" rel="noopener">'+x.t+'</a>';
   }
   var NUDGE=' Stuck? The figurine on the shelf seems to know things.';
@@ -764,12 +779,19 @@ html[data-mode="retro"] nav{margin-left:auto}
     say('Nothing happens.');
   }
   // the end screen: moves, the reward, and a way to pass the game on
-  function ending(){
-    return 'You finished the game in '+S.moves+' moves. Your reward: <a href="#writing">the real publication list</a>.'+
-      '<span class="gamebtns"><button class="restart" type="button" data-end="share">Share the game</button><button class="restart" type="button" data-end="again">Play again</button></span>';
+  // the end screen, over the scene: score, moves, the secrets still hidden, and what to do next
+  var endEl=document.getElementById('endcard');
+  function showEnd(){
+    var n=SECRETS.filter(function(x){return !S.found[x.k]}).length;
+    document.getElementById('endScore').textContent='Score: '+S.score+' of 55 · '+S.moves+' moves';
+    document.getElementById('endLeft').textContent=n?n+' research secret'+(n>1?'s are':' is')+' still hidden in this room.':'You found every secret. Reviewer 2 has nothing left to say.';
+    endEl.hidden=false;endEl.querySelector('button').focus({preventScroll:true});
   }
-  msgEl.addEventListener('click',function(e){
+  function hideEnd(){endEl.hidden=true}
+  endEl.addEventListener('keydown',function(e){if(e.key==='Escape')hideEnd()});
+  endEl.addEventListener('click',function(e){
     var b=e.target.closest('[data-end]');if(!b)return;
+    if(b.dataset.end==='keep'){hideEnd();return}
     if(b.dataset.end==='again'){reset();return}
     var url='https://www.dankotliar.com/#play',text='I got my paper past Reviewer 2 in '+S.moves+' moves. Can you do better?';
     track('game_share');
@@ -787,7 +809,8 @@ html[data-mode="retro"] nav{margin-left:auto}
         if(!S.drank)return say('You stare at the theory. The theory stares back. You need coffee first.');
         if(S.won)return say('It\'s already accepted. Don\'t tempt fate.');
         S.won=true;award('win',10);track('game_win',{moves:S.moves});
-        return say('You weave in the theory, cite generously and hit Submit… <b>ACCEPTED!</b> '+ending(),true);
+        say('You weave in the theory, cite generously and hit Submit… <b>ACCEPTED!</b> Your reward: <a href="#writing">the real publication list</a>.',true);
+        return showEnd();
       }
       if(it==='mug'&&id==='computer')return say('Never mix coffee and hardware.');
       if(it==='mug'&&S.drank&&(id==='pothos'||id==='plants'))return say(secret('microbe','You scoop a little soil into the empty mug. Billions of microbes, each one ready to be personalized.'),true);
