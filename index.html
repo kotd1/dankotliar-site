@@ -807,7 +807,10 @@ html[data-mode="retro"] .hdrmusic{margin-left:0}
 
   ctx.imageSmoothingEnabled=false;
   reset();
-  setInterval(function(){if(document.documentElement.getAttribute('data-mode')==='retro')draw()},1000/30);
+  // animate only while the scene is on screen
+  var onScreen=true;
+  if('IntersectionObserver' in window)new IntersectionObserver(function(es){onScreen=es[0].isIntersecting}).observe(cv);
+  setInterval(function(){if(onScreen&&document.documentElement.getAttribute('data-mode')==='retro')draw()},1000/30);
   draw();
 })();
 
