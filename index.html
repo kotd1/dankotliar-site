@@ -362,7 +362,7 @@ html[data-mode="retro"] nav{margin-left:auto}
 
   <!-- ===== Mini adventure (retro mode only) ===== -->
   <section id="game" aria-label="A small adventure game">
-    <h2><span class="retro">ADVENTURE.EXE · Room 7014</span><span id="scoreTop">Score: 0 of 30</span></h2>
+    <h2><span class="retro">ADVENTURE.EXE · Room 7014</span><span id="scoreTop">Score: 0 of 55</span></h2>
     <p class="quest"><b>Reviewer 2 demands revisions.</b> Get your paper accepted.</p>
     <div class="stage" id="stage">
       <canvas id="scene" width="320" height="144" role="img" aria-label="A pixel-art version of Dan's office: a tall green-framed window over wooded hills, an L-shaped wooden desk with a computer, a desk phone and a framed photo, wall shelves with a cascading pothos, a drawer unit, a trash bin and a pin board with postcards."></canvas>
@@ -473,7 +473,7 @@ html[data-mode="retro"] nav{margin-left:auto}
 <footer>
   <div class="wrap" style="display:flex;gap:16px;flex-wrap:wrap">
     <span>© 2026 Dan M. Kotliar</span>
-    <span class="retro"><span id="scoreFoot">Score: 0 of 30</span> · <span id="soundFoot">Sound: off</span></span>
+    <span class="retro"><span id="scoreFoot">Score: 0 of 55</span> · <span id="soundFoot">Sound: off</span></span>
   </div>
 </footer>
 
@@ -511,14 +511,14 @@ html[data-mode="retro"] nav{margin-left:auto}
     'Just a dial tone. Even that feels monitored.'];
 
   function reset(){
-    S={verb:'look',item:null,on:false,mug:'desk',drank:false,book:false,won:false,score:0,awarded:{},talk:0,fails:0,moves:0,
+    S={verb:'look',item:null,on:false,mug:'desk',drank:false,book:false,won:false,score:0,awarded:{},talk:0,fails:0,moves:0,found:{},
        dan:{x:160,tx:160,face:1,step:0},pending:null};
     say('Pick a verb, then click something in the office.');
     setVerb('look'); renderInv(); updScore();
   }
   // every reply follows a move, so that is when progress is saved
   function say(t,html){html?msgEl.innerHTML=t:msgEl.textContent=t;save()}
-  var KEEP=['on','mug','drank','book','won','score','awarded','talk','moves'];
+  var KEEP=['on','mug','drank','book','won','score','awarded','talk','moves','found'];
   function save(){var o={};KEEP.forEach(function(k){o[k]=S[k]});try{localStorage.setItem('dk-game',JSON.stringify(o))}catch(e){}}
   function restore(raw){
     var o;try{o=JSON.parse(raw)}catch(e){}
@@ -531,15 +531,28 @@ html[data-mode="retro"] nav{margin-left:auto}
   function award(k,n){if(!S.awarded[k]){S.awarded[k]=1;S.score+=n;S.fails=0;updScore()}}
   // the figurine always knows the next step
   function hint(){
-    if(S.won)return 'The figurine looks quietly pleased. Algorithms love a happy ending.';
+    if(S.won){var left=SECRETS.filter(function(x){return !S.found[x.k]});
+      return left.length?'The figurine whispers: "'+left[0].hint+'"':'The figurine looks quietly pleased. You found every secret.'}
     var h=!S.on?'Start with the computer. It has been asleep since the last deadline.'
       :!S.drank?(S.mug==='inv'?'Carrying coffee is not the same as drinking it. Use it from your inventory.':'You can\'t face Reviewer 2 on an empty brain. There\'s coffee on the desk.')
       :!S.book?'Reviewer 2 wants more theory. The shelf has plenty.'
       :'You have the theory. Now use the book with the computer.';
     return 'The figurine whispers: "'+h+'"';
   }
+  // research secrets: side quests, each tied to one of the papers
+  var SECRETS=[
+    {k:'pegasus',t:'Keeping Pegasus on the Wing',u:'https://www.tandfonline.com/doi/full/10.1080/1369118X.2023.2245873',hint:'The phone has been listening all along. Maybe open it up?'},
+    {k:'social',t:'The Return of the Social',u:'https://doi.org/10.1177/1461444820912535',hint:'The drawers remember more than they should. Take a look inside.'},
+    {k:'silicon',t:'Silicon Valley Revisited',u:'https://journals.sagepub.com/doi/10.1177/14614448251342575',hint:'One postcard on the board came from very far away. Take it down.'},
+    {k:'microbe',t:'Commodifying the Microbial Self',u:'https://www.nature.com/articles/s41599-024-04209-5',hint:'An empty mug could hold more than coffee. The plants might agree.'},
+    {k:'clouds',t:'Migrating the State into Corporate Clouds',u:'https://www.tandfonline.com/doi/full/10.1080/1369118X.2024.2343816',hint:'The window knows where the clouds are going. Open it.'}];
+  function secret(k,text){
+    var x=SECRETS.filter(function(x){return x.k===k})[0],first=!S.found[k];
+    if(first){S.found[k]=1;award('s_'+k,5);track('game_secret',{secret:k})}
+    return text+'<br>📄 '+(first?'Research secret found: ':'')+'<a href="'+x.u+'" target="_blank" rel="noopener">'+x.t+'</a>';
+  }
   var NUDGE=' Stuck? The figurine on the shelf seems to know things.';
-  function updScore(){var t='Score: '+S.score+' of 30';document.getElementById('scoreTop').textContent=t;document.getElementById('scoreFoot').textContent=t}
+  function updScore(){var t='Score: '+S.score+' of 55';document.getElementById('scoreTop').textContent=t;document.getElementById('scoreFoot').textContent=t}
 
   /* ---------- static background (drawn once) ---------- */
   var bg=document.createElement('canvas');bg.width=320;bg.height=144;
@@ -777,6 +790,7 @@ html[data-mode="retro"] nav{margin-left:auto}
         return say('You weave in the theory, cite generously and hit Submit… <b>ACCEPTED!</b> '+ending(),true);
       }
       if(it==='mug'&&id==='computer')return say('Never mix coffee and hardware.');
+      if(it==='mug'&&S.drank&&(id==='pothos'||id==='plants'))return say(secret('microbe','You scoop a little soil into the empty mug. Billions of microbes, each one ready to be personalized.'),true);
       if(it==='mug'&&(id==='pothos'||id==='plants'))return say('The plants politely decline. Coffee is for reviewers.');
       if(it==='book'&&id==='books'){S.book=false;renderInv();return say('You put the book back. Then you remember you need it.')}
       if(it==='book'&&id==='bin')return say('Theory is never trash. Usually.');
@@ -811,17 +825,18 @@ html[data-mode="retro"] nav{margin-left:auto}
         phone:function(){return 'You lift the receiver. '+phoneLines[0]+' You put it down.'},
         pothos:'It has grown into the shelf. It\'s staying.',plants:'They\'re happy on the sill.',
         figurine:'It stays where it can keep watch.',umbrella:'You\'ll need it on the way home. Not yet.',hanukkiah:'Better not. The candles are lit.',tree:'It\'s happy on the shelf.',crescent:'It stays on the shelf, twinkling.',papers:'You\'ve carried enough peer reviews for one lifetime.',
-        board:'They stay. Every postcard is a field site.',_:'You can\'t pick that up.'},
+        board:function(){return secret('silicon','You take down the postcard. On the back: "Wish you were here. Actually, we already are."')},_:'You can\'t pick that up.'},
       use:{
         computer:function(){if(S.on)return R.look.computer;S.on=true;award('on',5);return 'The screen flickers to life: REVISE & RESUBMIT. Reviewer 2 wants "more theory".'},
         chair:'Sit or stand? You hesitate. Who gets to choose?',
         umbrella:'Opening an umbrella indoors? Reviewer 2 is bad luck enough.',
         light:'The switch is by the door. The lights stay on, like the deadline.',
-        phone:function(){return R.talk.phone()},window:function(){return R.open.window},
-        drawers:function(){return R.open.drawers},_:'Nothing happens.'},
+        phone:function(){return R.talk.phone()},window:function(){return R.open.window()},
+        drawers:function(){return R.open.drawers()},_:'Nothing happens.'},
       open:{
-        window:'You open it a crack. Rain blows in. You close it again.',
-        drawers:'Old printouts of user clusters, each with a human name scribbled on it. You close it quickly.',
+        window:function(){return secret('clouds','Rain blows in. Somewhere above the Carmel, the state is quietly migrating into a corporate cloud.')},
+        drawers:function(){return secret('social','Old printouts of user clusters, each with a human name scribbled on it. One of the clusters is you.')},
+        phone:function(){return secret('pegasus','You unscrew the receiver. Inside, a tiny bug with wings blinks back at you. It has every legal permit it needs.')},
         computer:'Opening it would void the warranty.',umbrella:'Opening an umbrella indoors? Reviewer 2 is bad luck enough.',_:'It doesn\'t open.'},
       talk:{
         phone:function(){var l=phoneLines[S.talk%phoneLines.length];S.talk++;return l},
