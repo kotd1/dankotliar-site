@@ -57,6 +57,8 @@
 <script>
   // Play-mode fonts load only when Play mode is used
   function loadRetroFonts(){if(document.getElementById('retroFonts'))return;var l=document.createElement('link');l.id='retroFonts';l.rel='stylesheet';l.href='https://fonts.googleapis.com/css2?family=Silkscreen&family=VT323&display=swap';document.head.appendChild(l)}
+  // apply a saved Play mode before the page first paints
+  try{if(localStorage.getItem('dk-mode')==='retro'){document.documentElement.setAttribute('data-mode','retro');loadRetroFonts()}}catch(e){}
 </script>
 <style>
 /* =========================================================
