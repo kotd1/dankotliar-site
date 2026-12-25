@@ -590,9 +590,11 @@ html[data-mode="retro"] nav{margin-left:auto}
   function updScore(){var t='Score: '+S.score+' of 55';document.getElementById('scoreTop').textContent=t;document.getElementById('scoreFoot').textContent=t}
 
   /* ---------- static background (drawn once) ---------- */
+  // the room is painted once onto its own canvas; a browser may wipe that canvas while the page is hidden
+  // (e.g. to free graphics memory), so it is painted again when the page comes back or the canvas is restored
   var bg=document.createElement('canvas');bg.width=320;bg.height=144;
-  (function(){
-    var g=bg.getContext('2d');
+  function paintBg(){
+    var g=bg.getContext('2d');g.clearRect(0,0,320,144);
     function r(x,y,w,h,c){g.fillStyle=c;g.fillRect(x,y,w,h)}
     var seed=7;function rnd(){seed=(seed*16807)%2147483647;return seed/2147483647}
     // perforated ceiling + fluorescent panels
@@ -688,7 +690,12 @@ html[data-mode="retro"] nav{margin-left:auto}
       }
     });
     for(i=0;i<26;i++)r(12+rnd()*28|0,14+rnd()*12|0,4,3,['#00AA00','#55CC55','#1F8A1F'][i%3]);
-  })();
+  }
+  paintBg();
+  bg.addEventListener('contextrestored',paintBg);
+  cv.addEventListener('contextrestored',function(){ctx.imageSmoothingEnabled=false});
+  document.addEventListener('visibilitychange',function(){if(!document.hidden)paintBg()});
+  addEventListener('pageshow',paintBg);
 
   /* ---------- per-frame drawing ---------- */
   function rect(x,y,w,h,c){ctx.fillStyle=c;ctx.fillRect(x,y,w,h)}
