@@ -859,13 +859,17 @@ html[data-mode="retro"] nav{margin-left:auto}
   document.getElementById('modeSwitch').addEventListener('click',function(){
     if(root.getAttribute('data-mode')==='retro'){if(pref()!=='off')start()}else stop();
   });
-  // returning visitors who land directly in game mode: start on their first click or key press
+  // browsers allow sound only after a tap, click or key press; on phones the start of a touch (pointerdown) doesn't count
+  var GESTURES=['click','touchend','keydown'];
+  // returning visitors who land directly in game mode: start on their first tap, click or key press
   function firstGesture(e){
     if(e.target.closest&&e.target.closest('#hdrMusic,#music,#modeSwitch'))return;
-    document.removeEventListener('pointerdown',firstGesture,true);document.removeEventListener('keydown',firstGesture,true);
+    GESTURES.forEach(function(ev){document.removeEventListener(ev,firstGesture,true)});
     if(wantMusic())start();
   }
-  if(root.getAttribute('data-mode')==='retro'){document.addEventListener('pointerdown',firstGesture,true);document.addEventListener('keydown',firstGesture,true)}
+  if(root.getAttribute('data-mode')==='retro')GESTURES.forEach(function(ev){document.addEventListener(ev,firstGesture,true)});
+  // if the browser held the sound back (or the phone paused it), the next tap brings it back
+  GESTURES.forEach(function(ev){document.addEventListener(ev,function(){if(AC&&playing&&AC.state!=='running')AC.resume()},true)});
   // pause while the tab is hidden, resume when visitors come back
   document.addEventListener('visibilitychange',function(){
     if(document.hidden){wasPlaying=playing;if(playing)stop()}
